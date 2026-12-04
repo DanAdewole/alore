@@ -53,9 +53,15 @@ AI-code rescue gigs:
 
 ## State
 
-- Step 1 done: `uv run alore render` builds output/cv.pdf from the profile; 6 tests pass.
-- Nothing committed to git yet.
+- Step 1 done: `uv run alore render` builds output/cv.pdf from the profile.
+- Step 2 done: `uv run alore collect` fetches HN "Who is hiring" and Himalayas
+  (Nigeria-eligible search) into one `Job` shape; one failing source never stops the
+  others. Source test results and reasons are in docs/sources.md. Remotive and RemoteOK
+  are deferred; company boards (Ashby/Greenhouse/Lever) wait for step 7.
+- Jobs are not stored yet; SQLite storage (to avoid repeat alerts) comes with step 3.
 - **Blocked on the owner:** their real experience / current CV, to write `profile/profile.yaml`
   (git-ignored). Until then the example profile is used.
-- Next: step 2, collectors. Start by fetching real data from HN "Who is Hiring" and a few
-  Greenhouse/Lever/Ashby boards and measuring how many postings pass the Nigeria and pay checks.
+- **Open question for the owner:** include AI-training gig marketplaces (Mercor, micro1,
+  Invisible, Turing, Alignerr)? They are real, paid and open to Nigeria, but not startup jobs.
+- Next: step 3, filtering. Free rules first (freshness, region words like "US only",
+  role type), then a small model for the unclear cases.
