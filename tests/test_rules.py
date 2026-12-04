@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from alore.jobs import Job
-from alore.rules import check, monthly_usd
+from alore.rules import check
 
 NOW = datetime(2026, 12, 4, tzinfo=UTC)
 
@@ -101,23 +101,10 @@ def test_ai_training_gigs_pass_but_are_flagged():
     assert check(him("Senior Software Engineer"), NOW).category == "job"
 
 
-def test_pay_converted_to_monthly_usd():
-    annual = him("Backend Engineer", salary_max=60000, salary_currency="USD", salary_period="annual")
-    hourly = him("Backend Engineer", salary_max=22, salary_currency="USD", salary_period="hourly")
-    pounds = him("Backend Engineer", salary_max=1000, salary_currency="GBP", salary_period="monthly")
-    assert monthly_usd(annual) == 5000
-    assert monthly_usd(hourly) == 3520
-    assert monthly_usd(pounds) == 1270
-    assert monthly_usd(him("Backend Engineer")) is None
-
-
-@pytest.mark.parametrize("extra, reason", [
-    (dict(salary_max=8000, salary_currency="USD", salary_period="annual"), "pays about $667/month"),
-    (dict(salary_max=900000, salary_currency="INR", salary_period="annual"), "pays in INR"),
+@pytest.mark.parametrize("extra", [
+    dict(salary_max=8000, salary_currency="USD", salary_period="annual"),
+    dict(salary_max=900000, salary_currency="INR", salary_period="annual"),
+    {},
 ])
-def test_low_or_local_currency_pay_rejected(extra, reason):
-    assert check(him("Backend Engineer", **extra), NOW).reason == reason
-
-
-def test_unknown_pay_passes():
-    assert check(him("Backend Engineer"), NOW).passed
+def test_pay_never_rejects_a_job(extra):
+    assert check(him("Backend Engineer", **extra), NOW).passed

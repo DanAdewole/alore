@@ -2,6 +2,7 @@
 
 Rules only reject what is clearly ineligible. Anything unclear passes on to the
 AI check, because losing a good job costs more than one extra AI call.
+Pay is never a reason to reject: the owner decides on pay (shown in the listing).
 """
 
 import re
@@ -14,7 +15,6 @@ from alore.jobs import Job
 
 HOME_COUNTRY = "Nigeria"
 MAX_AGE_DAYS = 30  # HN threads run a month
-MIN_MONTHLY_USD = 1000
 
 # --- word lists ----------------------------------------------------------------
 
@@ -95,10 +95,6 @@ _AI_TRAINING_TITLE = re.compile(
     r"ai trainer|ai training|ai tutor|data annotat|\brlhf\b|llm evaluation|model evaluation", re.I
 )
 
-# Rough rates to compare pay. Other currencies count as "not paid in hard currency".
-USD_PER = {"USD": 1.0, "GBP": 1.27, "EUR": 1.08, "CAD": 0.73, "AUD": 0.66, "CHF": 1.13, "SGD": 0.75}
-# Multiply pay for one period by this to get pay for a month (160 working hours).
-TO_MONTHLY = {"annual": 1 / 12, "yearly": 1 / 12, "monthly": 1, "weekly": 4.33, "daily": 21, "hourly": 160}
 
 
 class RuleResult(BaseModel):
@@ -180,28 +176,6 @@ def wrong_level(job: Job) -> str | None:
     return None
 
 
-def monthly_usd(job: Job) -> float | None:
-    """Best pay figure in USD a month, or None when the source gives none."""
-    amount = job.salary_max or job.salary_min
-    if not amount:
-        return None
-    rate = USD_PER.get(job.salary_currency.upper())
-    factor = TO_MONTHLY.get(job.salary_period.lower())
-    if rate is None or factor is None:
-        return None
-    return amount * rate * factor
-
-
-def low_pay(job: Job) -> str | None:
-    if (job.salary_max or job.salary_min) and job.salary_currency:
-        if job.salary_currency.upper() not in USD_PER:
-            return f"pays in {job.salary_currency}"
-    pay = monthly_usd(job)
-    if pay is not None and pay < MIN_MONTHLY_USD:
-        return f"pays about ${pay:,.0f}/month"
-    return None
-
-
 def category(job: Job) -> str:
     if job.company.strip().lower() in AI_TRAINING_COMPANIES or _AI_TRAINING_TITLE.search(job.title):
         return "ai_training"
@@ -215,7 +189,6 @@ RULES: list[Callable[[Job], str | None]] = [
     not_tech_role,
     off_stack,
     wrong_level,
-    low_pay,
 ]
 
 

@@ -38,3 +38,10 @@ def test_job_text_cannot_break_sql(tmp_path):
     store.save_rule_result(nasty, RuleResult(passed=True))
     assert store.passed()[0].title == nasty.title
     store.close()
+
+
+def test_all_jobs_returns_everything_stored(tmp_path):
+    store = Store(tmp_path / "t.db")
+    store.add_new([job("1"), job("2")])
+    assert [j.key for j in store.all_jobs()] == ["hn:1", "hn:2"]
+    store.close()

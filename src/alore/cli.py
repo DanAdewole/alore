@@ -35,7 +35,8 @@ def _render(args: argparse.Namespace) -> int:
 def _print_jobs(title: str, jobs: list[Job], limit: int) -> None:
     print(f"\n{title} ({len(jobs)})")
     for job in sorted(jobs, key=lambda j: j.posted_at, reverse=True)[:limit]:
-        print(f"  {job.posted_at:%Y-%m-%d} [{job.source}] {job.company[:28]} | {job.title[:70]}")
+        pay = f" | ~${job.monthly_usd:,.0f}/month" if job.monthly_usd else ""
+        print(f"  {job.posted_at:%Y-%m-%d} [{job.source}] {job.company[:28]} | {job.title[:70]}{pay}")
         print(f"      {job.url}")
 
 
@@ -51,21 +52,44 @@ def _collect(args: argparse.Namespace) -> int:
     store = Store(args.db)
     try:
         new = store.add_new(jobs)
-        results = {}
-        for job in new:
-            results[job.key] = rules.check(job)
-            store.save_rule_result(job, results[job.key])
+        results = _check_and_save(store, new)
     finally:
         store.close()
 
-    passed = [j for j in new if results[j.key].passed]
-    rejected = Counter(results[j.key].reason.split(" (")[0] for j in new if not results[j.key].passed)
-    print(f"\n{len(new)} new, {len(passed)} passed the rules, {len(new) - len(passed)} rejected")
+    print(f"\n{len(new)} new")
+    _report(new, results, args.show)
+    return 1 if len(errors) == len(chosen) else 0
+
+
+def _check_and_save(store: Store, jobs: list[Job]) -> dict[str, rules.RuleResult]:
+    results = {}
+    for job in jobs:
+        results[job.key] = rules.check(job)
+        store.save_rule_result(job, results[job.key])
+    return results
+
+
+def _report(jobs: list[Job], results: dict[str, rules.RuleResult], show: int) -> None:
+    passed = [j for j in jobs if results[j.key].passed]
+    rejected = Counter(results[j.key].reason.split(" (")[0] for j in jobs if not results[j.key].passed)
+    print(f"{len(passed)} passed the rules, {len(jobs) - len(passed)} rejected")
     for reason, n in rejected.most_common():
         print(f"  {n:4}  {reason}")
-    _print_jobs("Jobs", [j for j in passed if results[j.key].category == "job"], args.show)
-    _print_jobs("AI-training gigs", [j for j in passed if results[j.key].category == "ai_training"], args.show)
-    return 1 if len(errors) == len(chosen) else 0
+    _print_jobs("Jobs", [j for j in passed if results[j.key].category == "job"], show)
+    _print_jobs("AI-training gigs", [j for j in passed if results[j.key].category == "ai_training"], show)
+
+
+def _recheck(args: argparse.Namespace) -> int:
+    """Re-apply the current rules to every stored job (after the rules change)."""
+    store = Store(args.db)
+    try:
+        jobs = store.all_jobs()
+        results = _check_and_save(store, jobs)
+    finally:
+        store.close()
+    print(f"{len(jobs)} stored jobs rechecked")
+    _report(jobs, results, args.show)
+    return 0
 
 
 def main() -> int:
@@ -83,6 +107,11 @@ def main() -> int:
     collect.add_argument("--show", type=int, default=30, help="How many jobs to list per group")
     collect.add_argument("--db", default=str(ROOT / "alore.db"), help="SQLite database file")
     collect.set_defaults(func=_collect)
+
+    recheck = sub.add_parser("recheck", help="Re-apply the current rules to every stored job")
+    recheck.add_argument("--show", type=int, default=30, help="How many jobs to list per group")
+    recheck.add_argument("--db", default=str(ROOT / "alore.db"), help="SQLite database file")
+    recheck.set_defaults(func=_recheck)
 
     args = parser.parse_args()
     return args.func(args)

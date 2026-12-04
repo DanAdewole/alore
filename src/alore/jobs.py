@@ -4,6 +4,11 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+# Rough rates, only to show pay in one comparable unit. Never used to reject a job.
+USD_PER = {"USD": 1.0, "GBP": 1.27, "EUR": 1.08, "CAD": 0.73, "AUD": 0.66, "CHF": 1.13, "SGD": 0.75}
+# Multiply pay for one period by this to get pay for a month (160 working hours).
+TO_MONTHLY = {"annual": 1 / 12, "yearly": 1 / 12, "monthly": 1, "weekly": 4.33, "daily": 21, "hourly": 160}
+
 
 class Job(BaseModel):
     source: str  # collector name, e.g. "hn"
@@ -27,3 +32,13 @@ class Job(BaseModel):
     def key(self) -> str:
         """Unique across all sources; used to avoid alerting twice."""
         return f"{self.source}:{self.source_id}"
+
+    @property
+    def monthly_usd(self) -> float | None:
+        """Best pay figure in USD a month, or None when it can't be worked out."""
+        amount = self.salary_max or self.salary_min
+        rate = USD_PER.get(self.salary_currency.upper())
+        factor = TO_MONTHLY.get(self.salary_period.lower())
+        if not amount or rate is None or factor is None:
+            return None
+        return amount * rate * factor

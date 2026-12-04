@@ -52,6 +52,10 @@ class Store:
                 (result.category, int(result.passed), result.reason, job.key),
             )
 
+    def all_jobs(self) -> list[Job]:
+        rows = self.conn.execute("SELECT data FROM jobs ORDER BY first_seen").fetchall()
+        return [Job.model_validate_json(data) for (data,) in rows]
+
     def passed(self, category: str | None = None) -> list[Job]:
         sql = "SELECT data FROM jobs WHERE rule_passed = 1"
         params: tuple = ()

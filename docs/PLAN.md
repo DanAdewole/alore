@@ -8,7 +8,8 @@ The owner is a backend developer (strongest in Python) moving into AI and lookin
 LinkedIn jobs are often fake, stale or seen too late. Alore should:
 
 1. Find fresh, real roles at little-known startups (newly funded, lean teams) that are
-   open to someone living in Nigeria and pay in USD/GBP, at least $1,000-1,500 a month.
+   open to someone living in Nigeria and pay in USD/GBP. Pay is shown, never used to reject
+   a job: the owner decides (decided 2026-12-04).
    Any country outside Africa is fine (US, UK, Canada, EU, Israel, Singapore, Turkey...).
 2. Find "fix / rescue / rewrite my AI-built code" gigs, on Reddit and any other platform
    that proves to have them.
@@ -47,7 +48,7 @@ AI-code rescue gigs:
 ## AI check on each posting (step 3)
 
 1. Can someone in Nigeria take it? (many "remote" roles are US-only; most important check)
-2. Does it pay at least $1,000-1,500 a month?
+2. What does it pay? (reported for the owner to judge; never a reason to reject)
 3. Is it legitimate? (red flags: pay-for-training, Telegram-only contact, vague company)
 4. How well does it match the profile?
 
@@ -65,5 +66,5 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
-- Next: step 3b, the AI check (Nigeria-eligible? pay? legit? match score) on jobs that pass
+- Next: step 3b, the AI check (Nigeria-eligible? pay noted, legit? match score) on jobs that pass
   the rules. **Waiting on the owner to choose the AI provider.**
