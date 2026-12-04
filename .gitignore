@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+# Personal data and generated files stay off GitHub
+profile/profile.yaml
+output/
+*.db

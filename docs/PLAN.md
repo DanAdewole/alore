@@ -1,0 +1,61 @@
+# Alore: plan and decisions
+
+Handoff notes from the planning session (2026-12-04). Read with README.md and CLAUDE.md.
+
+## Goal
+
+The owner is a backend developer (strongest in Python) moving into AI and looking for work.
+LinkedIn jobs are often fake, stale or seen too late. Alore should:
+
+1. Find fresh, real roles at little-known startups (newly funded, lean teams) that are
+   open to someone living in Nigeria and pay in USD/GBP, at least $1,000-1,500 a month.
+   Any country outside Africa is fine (US, UK, Canada, EU, Israel, Singapore, Turkey...).
+2. Find "fix / rescue / rewrite my AI-built code" gigs, on Reddit and any other platform
+   that proves to have them.
+3. For each good lead, write a tailored LaTeX CV, plus a cover letter if the posting wants one.
+4. Send an alert (Telegram) with the job, where to apply, and the files. The owner applies
+   personally; Alore never applies.
+
+## Decisions made
+
+- **Name:** alore (Yoruba: watchman). **Language:** Python with uv.
+- **Budget:** as close to zero as possible. SQLite, Telegram bot (free), Tectonic (free),
+  run on the laptop first, then a free scheduler (e.g. GitHub Actions) before any paid server.
+- **AI step is swappable:** one interface, provider chosen by config. Start on a free tier
+  or a local model; check current free-tier limits before choosing. Rules filter first,
+  small model to filter, strong model only to write for the top few leads a day.
+- **Watch the source, not LinkedIn:** no LinkedIn scraping.
+- **Every source is a plug-in** with the same interface, so adding a platform is one file.
+- **Prove each source with real data** before building its collector.
+
+## Sources to test (step 2 and 6)
+
+Jobs:
+- Hiring-system public feeds: Greenhouse, Lever, Ashby, Workable (per-company JSON)
+- Hacker News "Who is Hiring" monthly thread (free API)
+- YC Work at a Startup, Remotive, RemoteOK, We Work Remotely, Himalayas (API or RSS)
+- Funding news feeds (TechCrunch, EU-Startups, Tech.eu) to build a company watchlist (step 7)
+
+AI-code rescue gigs:
+- Free and automatable: Reddit (official API; r/forhire, r/hiring, r/vibecoding, r/cursor,
+  r/lovable, r/startups, r/SaaS), Hacker News (incl. "Freelancer? Seeking freelancer?"),
+  Bluesky (open API)
+- Hard or paid, test before investing: Upwork (API approval, paid bids; check current terms),
+  X (paid API), Discord communities (manual only)
+- Inbound rather than scanned: a service listing on Codementor, Contra or Fiverr
+
+## AI check on each posting (step 3)
+
+1. Can someone in Nigeria take it? (many "remote" roles are US-only; most important check)
+2. Does it pay at least $1,000-1,500 a month?
+3. Is it legitimate? (red flags: pay-for-training, Telegram-only contact, vague company)
+4. How well does it match the profile?
+
+## State
+
+- Step 1 done: `uv run alore render` builds output/cv.pdf from the profile; 6 tests pass.
+- Nothing committed to git yet.
+- **Blocked on the owner:** their real experience / current CV, to write `profile/profile.yaml`
+  (git-ignored). Until then the example profile is used.
+- Next: step 2, collectors. Start by fetching real data from HN "Who is Hiring" and a few
+  Greenhouse/Lever/Ashby boards and measuring how many postings pass the Nigeria and pay checks.

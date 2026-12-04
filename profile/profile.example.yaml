@@ -1,0 +1,74 @@
+# Master profile: everything true about your career, written once.
+# Copy this file to profile.yaml and replace the sample data with your own.
+# profile.yaml is ignored by git, so your personal details stay on your machine.
+#
+# Write MORE than fits on one CV. Alore picks the most relevant parts per job.
+# Put numbers in bullets wherever you honestly can (users, latency, cost, time saved).
+
+basics:
+  name: Ada Example
+  headline: Backend Engineer | Python, APIs, AI systems
+  email: ada@example.com
+  phone: "+234 800 000 0000"
+  location: Lagos, Nigeria (remote)
+  links:
+    - label: GitHub
+      url: https://github.com/example
+    - label: LinkedIn
+      url: https://linkedin.com/in/example
+
+summary: >
+  Backend engineer with 4 years of experience building APIs and data pipelines
+  in Python. Recently focused on LLM-powered products: retrieval, agents and
+  evaluation. Comfortable owning a service from design to deployment.
+
+skills:
+  - category: Languages
+    items: [Python, SQL, Go]
+  - category: Backend
+    items: [FastAPI, Django, Celery, PostgreSQL, Redis]
+  - category: AI
+    items: [LLM APIs, RAG, prompt evaluation]
+  - category: Infrastructure
+    items: [Docker, AWS, GCP, Nginx, CI/CD]
+
+experience:
+  - company: Sample Health Ltd
+    role: Senior Backend Engineer
+    location: Remote
+    start: Jan 2024
+    end: Present
+    bullets:
+      - text: Designed and shipped a REST API serving 20k daily users with 99.9% uptime.
+        tags: [python, api, scale]
+      - text: Cut average response time by 60% by adding Redis caching & query tuning.
+        tags: [performance, redis, postgres]
+      - text: Built an LLM assistant that answers staff questions from internal documents.
+        tags: [llm, rag]
+  - company: Sample Fintech
+    role: Backend Engineer
+    location: Lagos, Nigeria
+    start: Mar 2021
+    end: Dec 2023
+    bullets:
+      - text: Built background job pipelines with Celery processing 1M+ tasks a month.
+        tags: [python, celery, pipelines]
+      - text: Moved deployments to Docker and CI/CD, taking release time from hours to minutes.
+        tags: [devops, docker]
+
+projects:
+  - name: Open Source Tool
+    url: https://github.com/example/tool
+    summary: Command line tool for checking server health.
+    bullets:
+      - text: 300+ GitHub stars; used by 5 teams in production.
+        tags: [open-source]
+
+education:
+  - school: University of Example
+    degree: B.Sc. Computer Science
+    start: "2016"
+    end: "2020"
+
+certifications:
+  - AWS Certified Developer (Associate)

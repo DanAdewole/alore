@@ -1,0 +1,107 @@
+% Single column, plain text layout: easy for both people and hiring software to read.
+\documentclass[10.5pt,a4paper]{extarticle}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.2em, itemsep=1pt, topsep=2pt, parsep=0pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}[\vspace{-6pt}\rule{\linewidth}{0.4pt}]
+\titlespacing*{\section}{0pt}{9pt}{5pt}
+
+\newcommand{\entry}[4]{%
+  \textbf{#1}\hfill #2\par
+  \textit{#3}\hfill \textit{#4}\par}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries \VAR{p.basics.name | tex}}\par
+  \BLOCK{if p.basics.headline}
+  \vspace{3pt}{\large \VAR{p.basics.headline | tex}}\par
+  \BLOCK{endif}
+  \vspace{4pt}
+  \href{mailto:\VAR{p.basics.email}}{\VAR{p.basics.email | tex}}
+  \BLOCK{if p.basics.phone}
+  \ \textbar\ \VAR{p.basics.phone | tex}
+  \BLOCK{endif}
+  \BLOCK{if p.basics.location}
+  \ \textbar\ \VAR{p.basics.location | tex}
+  \BLOCK{endif}
+  \BLOCK{for link in p.basics.links}
+  \ \textbar\ \href{\VAR{link.url}}{\VAR{link.label | tex}}
+  \BLOCK{endfor}
+\end{center}
+
+\BLOCK{if p.summary}
+\section{Summary}
+\VAR{p.summary | trim | tex}
+\BLOCK{endif}
+
+\BLOCK{if p.skills}
+\section{Skills}
+\BLOCK{for group in p.skills}
+\textbf{\VAR{group.category | tex}:} \VAR{group['items'] | join(', ') | tex}\par
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if p.experience}
+\section{Experience}
+\BLOCK{for job in p.experience}
+\entry{\VAR{job.role | tex}}{\VAR{job.start | tex} -- \VAR{job.end | tex}}{\VAR{job.company | tex}}{\VAR{job.location | tex}}
+\BLOCK{if job.bullets}
+\begin{itemize}
+  \BLOCK{for b in job.bullets}
+  \item \VAR{b.text | tex}
+  \BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+\vspace{4pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if p.projects}
+\section{Projects}
+\BLOCK{for proj in p.projects}
+\BLOCK{if proj.url}
+\textbf{\href{\VAR{proj.url}}{\VAR{proj.name | tex}}}
+\BLOCK{else}
+\textbf{\VAR{proj.name | tex}}
+\BLOCK{endif}
+\BLOCK{if proj.summary}
+ -- \VAR{proj.summary | tex}
+\BLOCK{endif}
+\par
+\BLOCK{if proj.bullets}
+\begin{itemize}
+  \BLOCK{for b in proj.bullets}
+  \item \VAR{b.text | tex}
+  \BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+\vspace{4pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if p.education}
+\section{Education}
+\BLOCK{for ed in p.education}
+\entry{\VAR{ed.degree | tex}}{\VAR{ed.start | tex}\BLOCK{if ed.start and ed.end} -- \BLOCK{endif}\VAR{ed.end | tex}}{\VAR{ed.school | tex}}{\VAR{ed.notes | tex}}
+\vspace{2pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if p.certifications}
+\section{Certifications}
+\begin{itemize}
+  \BLOCK{for c in p.certifications}
+  \item \VAR{c | tex}
+  \BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+
+\end{document}
