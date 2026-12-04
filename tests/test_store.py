@@ -45,3 +45,25 @@ def test_all_jobs_returns_everything_stored(tmp_path):
     store.add_new([job("1"), job("2")])
     assert [j.key for j in store.all_jobs()] == ["hn:1", "hn:2"]
     store.close()
+
+
+def test_ai_verdicts_saved_and_pending_tracked(tmp_path):
+    from alore.screen import Verdict
+
+    store = Store(tmp_path / "t.db")
+    a, b, c = job("1"), job("2"), job("3")
+    store.add_new([a, b, c])
+    store.save_rule_result(a, RuleResult(passed=True))
+    store.save_rule_result(b, RuleResult(passed=True, category="ai_training"))
+    store.save_rule_result(c, RuleResult(passed=False, reason="not remote"))
+    assert [j.key for j in store.needs_ai_check()] == ["hn:1", "hn:2"]  # rejected jobs never go to AI
+
+    v = Verdict(nigeria_ok="yes", nigeria_reason="worldwide", pay="$5k", red_flags=[], match=8, match_reason="fit")
+    store.save_verdict(a, v, "fake-model")
+    assert [j.key for j in store.needs_ai_check()] == ["hn:2"]
+    [(saved_job, category, saved)] = store.screened()
+    assert saved_job.key == "hn:1" and category == "job" and saved == v
+
+    store.save_rule_result(a, RuleResult(passed=False, reason="rules changed"))
+    assert store.screened() == []  # a job the rules now reject leaves the shortlist
+    store.close()
