@@ -58,10 +58,12 @@ AI-code rescue gigs:
   (Nigeria-eligible search) into one `Job` shape; one failing source never stops the
   others. Source test results and reasons are in docs/sources.md. Remotive and RemoteOK
   are deferred; company boards (Ashby/Greenhouse/Lever) wait for step 7.
-- Jobs are not stored yet; SQLite storage (to avoid repeat alerts) comes with step 3.
-- **Blocked on the owner:** their real experience / current CV, to write `profile/profile.yaml`
-  (git-ignored). Until then the example profile is used.
-- **Open question for the owner:** include AI-training gig marketplaces (Mercor, micro1,
-  Invisible, Turing, Alignerr)? They are real, paid and open to Nigeria, but not startup jobs.
-- Next: step 3, filtering. Free rules first (freshness, region words like "US only",
-  role type), then a small model for the unclear cases.
+- Step 3a done: free rule filters (src/alore/rules.py) and SQLite storage (alore.db,
+  git-ignored). `collect` stores only new jobs, so nothing is shown twice. On 265 live jobs,
+  52 passed. Rules reject only clear mismatches; unclear posts go on to the AI check.
+- **Decided (2026-12-04):** AI-training gig marketplaces (Mercor, micro1, Turing, Rise Data
+  Labs...) are kept but flagged as their own category, listed separately.
+- Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
+  Awards and activities were added to the schema.
+- Next: step 3b, the AI check (Nigeria-eligible? pay? legit? match score) on jobs that pass
+  the rules. **Waiting on the owner to choose the AI provider.**
