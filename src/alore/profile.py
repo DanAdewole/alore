@@ -73,6 +73,9 @@ class Profile(_Model):
     projects: list[Project] = []
     education: list[Education] = []
     certifications: list[str] = []
+    awards: list[str] = []
+    # Volunteering, memberships and similar one-liners.
+    activities: list[str] = []
 
 
 def load_profile(path: Path) -> Profile:
