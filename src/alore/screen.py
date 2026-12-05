@@ -41,28 +41,30 @@ class _NumberedVerdict(Verdict):
 
 
 _FIELDS = ["id", "nigeria_ok", "nigeria_reason", "pay", "red_flags", "match", "match_reason"]
+# Standard JSON Schema; each provider converts it to its own dialect if needed.
 SCHEMA = {
-    "type": "OBJECT",
+    "type": "object",
     "properties": {
         "verdicts": {
-            "type": "ARRAY",
+            "type": "array",
             "items": {
-                "type": "OBJECT",
+                "type": "object",
                 "properties": {
-                    "id": {"type": "STRING"},
-                    "nigeria_ok": {"type": "STRING", "enum": ["yes", "no", "unclear"]},
-                    "nigeria_reason": {"type": "STRING"},
-                    "pay": {"type": "STRING"},
-                    "red_flags": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "match": {"type": "INTEGER"},
-                    "match_reason": {"type": "STRING"},
+                    "id": {"type": "string"},
+                    "nigeria_ok": {"type": "string", "enum": ["yes", "no", "unclear"]},
+                    "nigeria_reason": {"type": "string"},
+                    "pay": {"type": "string"},
+                    "red_flags": {"type": "array", "items": {"type": "string"}},
+                    "match": {"type": "integer"},
+                    "match_reason": {"type": "string"},
                 },
                 "required": _FIELDS,
-                "propertyOrdering": _FIELDS,
+                "additionalProperties": False,
             },
         }
     },
     "required": ["verdicts"],
+    "additionalProperties": False,
 }
 
 SYSTEM = """You screen remote job postings for one candidate who lives in Lagos, Nigeria (time zone UTC+1).
@@ -148,6 +150,9 @@ def build_prompt(brief: str, jobs: list[Job]) -> str:
 
 def parse_verdicts(raw: str, count: int) -> dict[str, Verdict]:
     """Keep only well-formed verdicts for ids we sent. Anything else is dropped."""
+    raw = raw.strip()
+    if raw.startswith("```"):  # some models wrap JSON in a markdown code fence
+        raw = raw.strip("`").removeprefix("json").strip()
     try:
         items = json.loads(raw)["verdicts"]
     except (json.JSONDecodeError, KeyError, TypeError):

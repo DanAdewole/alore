@@ -90,3 +90,8 @@ def test_screen_batches_and_skips_jobs_without_a_verdict():
     results = list(screen(provider, EXAMPLE, jobs, batch_size=5, pause=0))
     assert provider.calls == [5, 5, 2]
     assert [j.source_id for j, _ in results] == [str(n) for n in range(12) if n != 3]
+
+
+def test_parse_accepts_markdown_fenced_json():
+    raw = "```json\n" + json.dumps({"verdicts": [verdict("0")]}) + "\n```"
+    assert list(parse_verdicts(raw, 1)) == ["0"]

@@ -11,7 +11,7 @@ from alore.collectors import COLLECTORS, collect_all
 from alore.config import ROOT, load_env
 from alore.http import make_client
 from alore.jobs import Job
-from alore.llm import make_provider
+from alore.llm import make_providers
 from alore.profile import load_profile
 from alore.render import compile_pdf, render_cv_tex
 from alore.screen import Verdict, screen
@@ -74,11 +74,12 @@ def _ai_check(store: Store) -> set[str]:
         print("\nAI check skipped: no profile/profile.yaml yet.")
         return set()
     try:
-        provider = make_provider()
+        provider = make_providers()
     except RuntimeError as exc:
         print(f"\nAI check skipped: {exc}")
         return set()
-    print(f"\nAI check: {len(pending)} jobs with {provider.model} (this can take a few minutes)...")
+    names = ", then ".join(p.model for p in provider.providers)
+    print(f"\nAI check: {len(pending)} jobs with {names} (this can take a few minutes)...")
     done: set[str] = set()
     try:
         for job, verdict in screen(provider, load_profile(DEFAULT_PROFILE), pending):
