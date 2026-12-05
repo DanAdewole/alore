@@ -55,8 +55,10 @@ def evaluate(spec: str, jobs, profile) -> None:
         sum(results[k].match <= n for k, n in MATCH_AT_MOST.items() if k in results)
     print(f"{spec:55} answered {len(results):2}/{len(jobs)} | Nigeria right {right:2}/{len(jobs)} | "
           f"wrong 'no' {len(wrong_no)} | match checks {match_ok}/2 | {time.time() - start:5.0f}s")
-    for k in wrong_no:
-        print(f"      wrong 'no': {next(j.company for j in jobs if j.key == k)}: {results[k].nigeria_reason[:90]}")
+    for k, want in EXPECTED.items():
+        if k in results and results[k].nigeria_ok != want:
+            company = next(j.company for j in jobs if j.key == k)
+            print(f"      {company}: expected {want}, got {results[k].nigeria_ok}: {results[k].nigeria_reason[:90]}")
 
 
 def main() -> None:
