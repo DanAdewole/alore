@@ -66,5 +66,11 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
-- Next: step 3b, the AI check (Nigeria-eligible? pay noted, legit? match score) on jobs that pass
-  the rules. **Waiting on the owner to choose the AI provider.**
+- Step 3b built: the AI check (`src/alore/screen.py`) sends jobs in batches of 10 to a
+  chain of providers set by `AI_MODELS` in .env (`gemini:<model>`, `openrouter:<model>`);
+  if one fails or runs out of quota, the next is tried. `scripts/eval_screen.py` scores
+  models on 14 hand-labelled jobs.
+- **AI providers checked (2026-12-05):** Gemini (owner's key) and OpenRouter free models
+  (20 requests/min, 50/day) are usable. OpenCode Zen has free models, but its docs say they
+  only work inside the OpenCode tool (other clients get HTTP 403), so they are not used.
+  Z.ai's GLM Coding Plan is limited to supported coding tools, so not used either.
