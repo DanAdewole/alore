@@ -30,7 +30,8 @@ def verdict(**over) -> Verdict:
 
 
 def telegram(handler) -> Telegram:
-    return Telegram(TOKEN, "42", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    return Telegram(TOKEN, "42", client=httpx.Client(transport=httpx.MockTransport(handler)),
+                    connect_retry_waits=(0, 0))
 
 
 # --- message text -----------------------------------------------------------------
@@ -125,3 +126,42 @@ def test_to_alert_picks_good_unsent_matches_best_first():
 
     picked = [j.source_id for j, _, _ in store.to_alert(min_match=6)]
     assert picked == ["2", "1"]  # 3 is closed to Nigeria, 4 is too weak, 5 was already sent
+
+
+def test_send_returns_message_id_and_documents_reply_to_it(tmp_path):
+    seen = []
+
+    def handler(request):
+        seen.append((request.url.path, request.headers["content-type"], request.content))
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 77}})
+
+    t = telegram(handler)
+    assert t.send("hi") == 77
+    pdf = tmp_path / "Dan_CV.pdf"
+    pdf.write_bytes(b"%PDF-1.4 fake")
+    t.send_document(pdf, "Tailored CV", reply_to=77)
+    path, ctype, body = seen[-1]
+    assert path.endswith("/sendDocument") and ctype.startswith("multipart/form-data")
+    assert b'"message_id": 77' in body and b"Dan_CV.pdf" in body and b"%PDF-1.4 fake" in body
+
+
+def test_connection_failures_are_retried_but_read_timeouts_are_not():
+    calls = []
+
+    def flaky(request):
+        calls.append(1)
+        if len(calls) < 3:
+            raise httpx.ConnectError("connection reset by peer", request=request)
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 1}})
+
+    assert telegram(flaky).send("hi") == 1 and len(calls) == 3
+
+    calls.clear()
+
+    def slow(request):  # the message may have arrived: don't send it again
+        calls.append(1)
+        raise httpx.ReadTimeout("slow", request=request)
+
+    with pytest.raises(TelegramError):
+        telegram(slow).send("hi")
+    assert len(calls) == 1

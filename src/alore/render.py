@@ -1,5 +1,6 @@
 """Turn a profile into LaTeX, and LaTeX into a PDF."""
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -49,8 +50,13 @@ def _environment() -> Environment:
     return env
 
 
+def render_tex(template: str, **context) -> str:
+    """Render any LaTeX template. Text values must go through the `tex` filter in it."""
+    return _environment().get_template(template).render(**context)
+
+
 def render_cv_tex(profile: Profile, template: str = "cv.tex.j2") -> str:
-    return _environment().get_template(template).render(p=profile)
+    return render_tex(template, p=profile)
 
 
 def compile_pdf(tex: str, out_dir: Path, name: str) -> Path:
@@ -61,10 +67,19 @@ def compile_pdf(tex: str, out_dir: Path, name: str) -> Path:
     tex_path = out_dir / f"{name}.tex"
     tex_path.write_text(tex, encoding="utf-8")
     result = subprocess.run(
-        ["tectonic", "--outdir", str(out_dir), str(tex_path)],
+        ["tectonic", "--keep-logs", "--outdir", str(out_dir), str(tex_path)],
         capture_output=True,
         text=True,
     )
     if result.returncode != 0:
         raise RuntimeError(f"LaTeX failed to compile {tex_path}:\n{result.stderr}")
     return out_dir / f"{name}.pdf"
+
+
+def page_count(pdf: Path) -> int | None:
+    """Pages in a PDF compile_pdf made, read from the LaTeX log next to it."""
+    log = pdf.with_suffix(".log")
+    if not log.exists():
+        return None
+    m = re.search(r"Output written on .*?\((\d+) pages?", log.read_text(errors="replace"))
+    return int(m[1]) if m else None

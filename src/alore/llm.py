@@ -230,6 +230,8 @@ def make_provider(spec: str):
     raise RuntimeError(f"unknown AI provider '{kind}' in '{spec}'")
 
 
-def make_providers() -> Fallback:
-    specs = [s for s in os.environ.get("AI_MODELS", DEFAULT_MODELS).split(",") if s.strip()]
+def make_providers(setting: str = "AI_MODELS") -> Fallback:
+    """The chain named by an .env setting. WRITE_MODELS (for writing) falls back to AI_MODELS."""
+    value = os.environ.get(setting) or os.environ.get("AI_MODELS") or DEFAULT_MODELS
+    specs = [s for s in value.split(",") if s.strip()]
     return Fallback([make_provider(s) for s in specs])

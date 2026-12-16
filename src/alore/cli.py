@@ -14,15 +14,24 @@ from alore.config import ROOT, load_env
 from alore.http import make_client
 from alore.jobs import Job
 from alore.llm import make_providers
-from alore.notify import PAUSE_SECONDS, TelegramError, format_alert, make_telegram
+from alore.notify import (
+    PAUSE_SECONDS,
+    Telegram,
+    TelegramError,
+    format_alert,
+    format_documents_header,
+    make_telegram,
+)
 from alore.profile import load_profile
 from alore.render import compile_pdf, render_cv_tex
 from alore.screen import Verdict, screen
 from alore.store import Store
+from alore.tailor import Documents, tailor
 
 DEFAULT_PROFILE = ROOT / "profile" / "profile.yaml"
 EXAMPLE_PROFILE = ROOT / "profile" / "profile.example.yaml"
 DEFAULT_DB = ROOT / "alore.db"
+OUTPUT_DIR = ROOT / "output"
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
@@ -121,6 +130,52 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+class _Writer:
+    """What tailoring needs: the writing model chain and the profile (text too, for checks)."""
+
+    def __init__(self):
+        self.provider = make_providers("WRITE_MODELS")
+        self.profile = load_profile(DEFAULT_PROFILE)
+        self.profile_text = DEFAULT_PROFILE.read_text(encoding="utf-8")
+
+    def write(self, job: Job) -> Documents:
+        return tailor(self.provider, self.profile, self.profile_text, job, OUTPUT_DIR)
+
+    def close(self) -> None:
+        self.provider.close()
+
+
+def _make_writer() -> _Writer | None:
+    if os.environ.get("ATTACH_CV", "yes").lower() in ("no", "false", "0"):
+        return None
+    if not DEFAULT_PROFILE.exists():
+        print("CVs skipped: no profile/profile.yaml yet.")
+        return None
+    try:
+        return _Writer()
+    except RuntimeError as exc:
+        print(f"CVs skipped: {exc}")
+        return None
+
+
+def _send_documents(telegram: Telegram, docs: Documents, reply_to: int | None) -> None:
+    telegram.send_document(docs.cv, "Tailored CV: check it before you apply.", reply_to)
+    if docs.cover_letter:
+        telegram.send_document(docs.cover_letter, "Cover letter (AI-written): read it before sending.", reply_to)
+    if docs.note:
+        telegram.send(_safe(docs.note, 300))
+
+
+def _attach(telegram: Telegram, writer: _Writer, job: Job, reply_to: int | None) -> None:
+    """Tailor the documents for one job and send them under its alert. Never stops the alerts."""
+    try:
+        docs = writer.write(job)
+        print(f"  documents: {docs.cv.parent.name}")
+        _send_documents(telegram, docs, reply_to)
+    except Exception as exc:  # a failed CV must not stop the remaining alerts
+        print(f"  documents failed for {_safe(job.company, 40)}: {type(exc).__name__}: {_safe(str(exc), 200)}")
+
+
 def _send_alerts(store: Store) -> int:
     """Send the best unsent matches to Telegram. Returns how many were sent."""
     waiting = store.to_alert(_env_int("ALERT_MIN_MATCH", 6))
@@ -137,18 +192,23 @@ def _send_alerts(store: Store) -> int:
         telegram.close()
         return 0
     batch = waiting[: _env_int("ALERT_MAX", 10)]
+    writer = _make_writer()
     sent = 0
     try:
         for i, (job, category, verdict) in enumerate(batch):
             if i:
                 time.sleep(PAUSE_SECONDS)
-            telegram.send(format_alert(job, category, verdict))
+            message_id = telegram.send(format_alert(job, category, verdict))
             store.mark_alerted(job)  # only after Telegram accepted it
             sent += 1
+            if writer:
+                _attach(telegram, writer, job, message_id)
     except TelegramError as exc:
         print(f"Alerts stopped early ({_safe(str(exc), 200)})")
     finally:
         telegram.close()
+        if writer:
+            writer.close()
     print(f"\nAlerts: {sent} sent to Telegram, {len(waiting) - sent} waiting for the next run")
     return sent
 
@@ -214,6 +274,42 @@ def _alert(args: argparse.Namespace) -> int:
     return 0
 
 
+def _tailor(args: argparse.Namespace) -> int:
+    """Write the tailored CV (and cover letter, if wanted) for one stored job."""
+    store = Store(args.db)
+    try:
+        job = store.find(args.job)
+    finally:
+        store.close()
+    if job is None:
+        print(f"No stored job with key or URL {args.job!r}. `uv run alore shortlist` shows URLs.")
+        return 1
+    if not DEFAULT_PROFILE.exists():
+        print("No profile/profile.yaml yet.")
+        return 1
+    writer = _Writer()
+    try:
+        docs = writer.write(job)
+    finally:
+        writer.close()
+    print(f"CV: {docs.cv}")
+    if docs.cover_letter:
+        print(f"Cover letter: {docs.cover_letter}")
+    if docs.note:
+        print(docs.note)
+    if args.send:
+        telegram = make_telegram()
+        try:
+            _send_documents(telegram, docs, telegram.send(format_documents_header(job)))
+            print("Sent to Telegram.")
+        except TelegramError as exc:
+            print(f"Telegram error: {_safe(str(exc), 300)}")
+            return 1
+        finally:
+            telegram.close()
+    return 0
+
+
 def _telegram_setup(args: argparse.Namespace) -> int:
     """Find your chat id, or, once it is set, send a test message."""
     try:
@@ -275,6 +371,12 @@ def main() -> int:
     alert = sub.add_parser("alert", help="Send matches not yet alerted to Telegram")
     alert.add_argument("--db", default=str(DEFAULT_DB), help="SQLite database file")
     alert.set_defaults(func=_alert)
+
+    tailor_cmd = sub.add_parser("tailor", help="Write a tailored CV (and cover letter) for one job")
+    tailor_cmd.add_argument("job", help="The job's key (e.g. hn:123) or posting URL")
+    tailor_cmd.add_argument("--send", action="store_true", help="Also send the documents to Telegram")
+    tailor_cmd.add_argument("--db", default=str(DEFAULT_DB), help="SQLite database file")
+    tailor_cmd.set_defaults(func=_tailor)
 
     setup = sub.add_parser("telegram-setup", help="Find your Telegram chat id, then send a test message")
     setup.set_defaults(func=_telegram_setup)
