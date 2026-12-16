@@ -37,6 +37,12 @@ uv run alore tailor <url>    # tailored CV (+ cover letter if asked) for one job
 uv run pytest
 ```
 
+Run automatically on a Mac (08:00 and 18:00; catches up after sleep; log in `output/logs/`):
+
+```bash
+scripts/schedule_mac.sh install      # also: status, run (once now), uninstall
+```
+
 Settings go in `.env` (never committed):
 
 ```bash

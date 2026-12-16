@@ -69,6 +69,10 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- Scheduler (laptop) done (2026-12-16): `scripts/schedule_mac.sh install` runs
+  `alore collect` at 08:00 and 18:00 via launchd; a run where every source fails is
+  reported on Telegram. GitHub Actions comes later (needs the profile and the database
+  kept somewhere private between runs).
 - **Decided (2026-12-16): step 6 skipped.** No free, allowed source yields "fix my
   AI-built code" gigs (details in docs/sources.md). Next: the scheduler, then step 7.
 - **Decided (2026-12-16):** Nigeria-based jobs count too: remote, or hybrid in Lagos.
