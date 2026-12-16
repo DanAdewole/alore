@@ -34,3 +34,16 @@ judged by a rough keyword or field check (the real filter comes in step 3).
 - **HN:** official Algolia API; generous limits.
 
 Alore's alerts always include the source name and the original job link.
+
+## Step 6: "fix my AI-built code" gig sources (tested 2026-12-16)
+
+| Source | What we found | Verdict |
+|---|---|---|
+| HN "Freelancer? Seeking freelancer?" | Last thread October 2025; whoishiring now posts only "Who is hiring" and "Who wants to be hired" | **Dropped** (gone) |
+| Reddit (r/forhire, r/vibecoding) | `.json` returns 403 and RSS returns 404/429 without login. New Data API access needs Reddit's approval (Responsible Builder Policy, since Nov 2025); third-party reports say new requests closed on 31 Oct 2026 | **Blocked**: only if the owner gets approved API access |
+| Bluesky search | Works (api.bsky.app; the documented route is an app-password session). 4 searches, 45 posts: 0 real gigs, only opinions on "vibe coding" and one agency ad | **Dropped** (no leads) |
+| Our own job sources | 10 of 265 jobs mention Cursor, Lovable or vibe coding, all as tools the team uses; 0 rescue gigs | Nothing to add |
+
+Conclusion: no free, allowed source yields rescue gigs to scan. This kind of work comes in
+through a listing the owner posts (Contra, Upwork, Fiverr, Codementor) or the HN
+"Who wants to be hired?" thread, not through scanning.
