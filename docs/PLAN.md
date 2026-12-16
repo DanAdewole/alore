@@ -75,7 +75,8 @@ AI-code rescue gigs:
   the profile lacks. Greeting and signature are added by code (no contact details sent to
   the AI). Free models change: ERNIE's free tier was withdrawn on 2026-12-16 and removed
   from AI_MODELS; GLM 5.3 (free, OpenRouter) is a candidate to evaluate.
-- Hosting (2026-12-16): GitHub Actions, private repo, twice a day (07:00 and 17:00 UTC).
+- Hosting (2026-12-16): GitHub Actions, private repo, twice a day (08:17 and 17:17 UTC;
+  moved off the hour, and the morning run after Gemini's 08:00 UTC quota reset).
   Secrets in repo secrets; profile as PROFILE_YAML_B64; the database is a file on the
   private pre-release "alore-state" (outside git; restore step has no fallback, so a lost
   database fails the run instead of re-sending every alert). Tectonic 0.17.0 pinned by

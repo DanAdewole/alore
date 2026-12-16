@@ -39,7 +39,7 @@ uv run alore watch add ashby bokra "Bokra"   # watch a company's board (config/w
 uv run pytest
 ```
 
-Runs automatically on **GitHub Actions** at 08:00 and 18:00 Lagos time
+Runs automatically on **GitHub Actions** at 09:17 and 18:17 Lagos time
 (`.github/workflows/alore.yml`), so it works when the laptop is off. Settings come from the
 repo's encrypted secrets (the `.env` values, plus `PROFILE_YAML_B64`). The database lives on
 the private release `alore-state`, not in git:

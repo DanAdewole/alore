@@ -9,8 +9,10 @@ name: alore
 
 on:
   schedule:
-    - cron: "0 7 * * *"   # 08:00 in Lagos (UTC+1). GitHub may start scheduled runs late.
-    - cron: "0 17 * * *"  # 18:00 in Lagos
+    # Off the hour (GitHub drops or delays more runs at :00). The morning run comes after
+    # Gemini's daily quota resets at 08:00 UTC. GitHub may still start scheduled runs late.
+    - cron: "17 8 * * *"   # 09:17 in Lagos (UTC+1)
+    - cron: "17 17 * * *"  # 18:17 in Lagos
   workflow_dispatch:       # "Run workflow" button, for a run now
 
 permissions:
