@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS ai_checks (
     model       TEXT NOT NULL,
     verdict     TEXT NOT NULL       -- the Verdict as JSON
 );
+CREATE TABLE IF NOT EXISTS alerts (
+    key         TEXT PRIMARY KEY REFERENCES jobs(key),
+    sent_at     TEXT NOT NULL
+);
 """
 
 
@@ -99,3 +103,31 @@ class Store:
         return [
             (Job.model_validate_json(d), cat, Verdict.model_validate_json(v)) for d, cat, v in rows
         ]
+
+    def to_alert(self, min_match: int) -> list[tuple[Job, str, Verdict]]:
+        """Checked jobs not yet alerted, not closed to Nigeria, matching at least min_match.
+
+        Best first: higher match, then a clear "yes" for Nigeria, then the newest.
+        """
+        rows = self.conn.execute(
+            """SELECT j.data, j.category, a.verdict FROM jobs j
+               JOIN ai_checks a ON a.key = j.key
+               WHERE j.rule_passed = 1
+                 AND json_extract(a.verdict, '$.nigeria_ok') != 'no'
+                 AND json_extract(a.verdict, '$.match') >= ?
+                 AND NOT EXISTS (SELECT 1 FROM alerts s WHERE s.key = j.key)
+               ORDER BY json_extract(a.verdict, '$.match') DESC,
+                        json_extract(a.verdict, '$.nigeria_ok') = 'yes' DESC,
+                        j.first_seen DESC""",
+            (min_match,),
+        ).fetchall()
+        return [
+            (Job.model_validate_json(d), cat, Verdict.model_validate_json(v)) for d, cat, v in rows
+        ]
+
+    def mark_alerted(self, job: Job) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR IGNORE INTO alerts (key, sent_at) VALUES (?, ?)",
+                (job.key, datetime.now(UTC).isoformat()),
+            )

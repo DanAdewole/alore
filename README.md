@@ -13,7 +13,7 @@ tailored CV and cover letter and sends an alert. It never applies on its own.
 | 1 | Master profile + LaTeX CV to PDF | Done |
 | 2 | Collectors: HN "Who is hiring", Himalayas ([source tests](docs/sources.md)) | Done |
 | 3 | Filtering and scoring: rule filters, then an AI check (Nigeria-eligible, pay, red flags, match) | Done |
-| 4 | Telegram alerts | |
+| 4 | Telegram alerts | Done |
 | 5 | Tailored CV and cover letter per job | |
 | 6 | "Fix my AI-built code" gig hunter (Reddit, HN, Bluesky) | |
 | 7 | Funding watchlist | |
@@ -30,9 +30,26 @@ cp profile/profile.example.yaml profile/profile.yaml   # then fill in your detai
 
 ```bash
 uv run alore render          # builds output/cv.pdf from profile/profile.yaml
-uv run alore collect         # fetches new jobs, filters them, lists the ones that pass
+uv run alore collect         # fetch new jobs, filter, AI-check, send Telegram alerts
+uv run alore shortlist       # every checked job, best match first
+uv run alore alert           # send matches not yet alerted
 uv run pytest
 ```
+
+Settings go in `.env` (never committed):
+
+```bash
+GEMINI_API_KEY=...           # and/or OPENROUTER_API_KEY=...
+AI_MODELS=gemini:gemini-3.8-flash,openrouter:nvidia/nemotron-3.5-super-vl:free
+TELEGRAM_BOT_TOKEN=...       # from @BotFather
+TELEGRAM_CHAT_ID=...         # from `uv run alore telegram-setup`
+ALERT_MIN_MATCH=6            # optional: lowest match score (0-10) that gets an alert
+ALERT_MAX=10                 # optional: most alerts per run
+```
+
+Telegram setup: in Telegram, message @BotFather, send `/newbot`, and put the token it gives
+you in `.env`. Send your new bot any message, run `uv run alore telegram-setup` to see your
+chat id, add it to `.env`, then run `telegram-setup` again for a test message.
 
 ## Rules of the project
 

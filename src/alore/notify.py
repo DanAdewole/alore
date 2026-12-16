@@ -1,0 +1,135 @@
+"""Telegram alerts through the official Bot API (https://core.telegram.org/bots/api).
+
+Telegram puts the bot token in the URL path, so this module never lets a URL reach an
+error message or a log: errors are re-raised as TelegramError with the token removed.
+Job text is untrusted: every field is HTML-escaped and only http(s) links become links.
+"""
+
+import html
+import logging
+import os
+import time
+from typing import Any
+
+import httpx
+from pydantic import BaseModel
+
+from alore.http import USER_AGENT
+from alore.jobs import Job
+from alore.screen import Verdict
+
+API = "https://api.telegram.org/bot{token}/{method}"
+TIMEOUT_SECONDS = 20
+MAX_RETRY_WAIT = 60  # longest "retry_after" we accept before giving up
+PAUSE_SECONDS = 1.1  # Telegram allows about one message a second to one chat
+MESSAGE_LIMIT = 4096
+
+# httpx logs request URLs at INFO level; ours contain the token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+class TelegramError(Exception):
+    """A Telegram call failed. The message never contains the token."""
+
+
+class _Parameters(BaseModel):
+    retry_after: int | None = None
+
+
+class _Reply(BaseModel):
+    ok: bool
+    description: str = ""
+    result: Any = None
+    parameters: _Parameters | None = None
+
+
+class Telegram:
+    def __init__(self, token: str, chat_id: str = "", client: httpx.Client | None = None):
+        self.token = token
+        self.chat_id = chat_id
+        self.client = client or httpx.Client(timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT})
+
+    def close(self) -> None:
+        self.client.close()
+
+    def _clean(self, text: str) -> str:
+        return text.replace(self.token, "<token>") if self.token else text
+
+    def call(self, method: str, body: dict) -> Any:
+        url = API.format(token=self.token, method=method)
+        for attempt in range(2):
+            try:
+                resp = self.client.post(url, json=body)
+                reply = _Reply.model_validate_json(resp.content)
+            except httpx.HTTPError as exc:
+                raise TelegramError(f"{method} failed: {type(exc).__name__}: {self._clean(str(exc))}") from None
+            except ValueError:
+                raise TelegramError(f"{method} failed: HTTP {resp.status_code}, not a Telegram reply") from None
+            if reply.ok:
+                return reply.result
+            wait = reply.parameters.retry_after if reply.parameters else None
+            if resp.status_code == 429 and wait is not None and wait <= MAX_RETRY_WAIT and attempt == 0:
+                time.sleep(wait)
+                continue
+            break
+        raise TelegramError(f"{method} failed: HTTP {resp.status_code}: {self._clean(reply.description)[:300]}")
+
+    def send(self, text: str) -> None:
+        self.call("sendMessage", {
+            "chat_id": self.chat_id,
+            "text": text[:MESSAGE_LIMIT],
+            "parse_mode": "HTML",
+            "link_preview_options": {"is_disabled": True},
+        })
+
+    def recent_chats(self) -> dict[str, str]:
+        """Chats that recently messaged the bot: {chat_id: name}. Used once, during setup."""
+        chats = {}
+        for update in self.call("getUpdates", {"limit": 100}) or []:
+            chat = ((update or {}).get("message") or {}).get("chat") or {}
+            if "id" in chat:
+                name = chat.get("username") or chat.get("first_name") or chat.get("title") or ""
+                chats[str(chat["id"])] = str(name)
+        return chats
+
+
+def make_telegram() -> Telegram:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN is not set in .env")
+    return Telegram(token, os.environ.get("TELEGRAM_CHAT_ID", "").strip())
+
+
+# --- message text -----------------------------------------------------------------
+
+
+def _e(text: str, limit: int) -> str:
+    text = text.strip()
+    if len(text) > limit:
+        text = text[: limit - 1] + "…"
+    return html.escape(text, quote=False)
+
+
+def _link(label: str, url: str) -> str:
+    url = url.strip()
+    if url.startswith(("https://", "http://")) and len(url) <= 500:
+        return f'<a href="{html.escape(url, quote=True)}">{label}</a>'
+    return f"{label}: {_e(url, 200)}"
+
+
+def format_alert(job: Job, category: str, verdict: Verdict) -> str:
+    kind = "AI-training gig" if category == "ai_training" else "Job"
+    lines = [
+        f"<b>{verdict.match}/10 · {_e(job.title, 150)}</b>",
+        f"{_e(job.company, 80)} · {kind}",
+        f"Nigeria: {verdict.nigeria_ok} ({_e(verdict.nigeria_reason, 150)})",
+        f"Pay: {_e(verdict.pay, 100)}",
+        f"Why: {_e(verdict.match_reason, 300)}",
+    ]
+    if verdict.red_flags:
+        lines.append(f"⚠️ Red flags: {_e(', '.join(verdict.red_flags), 200)}")
+    links = [_link("Posting", job.url)]
+    if job.apply_url and job.apply_url != job.url:
+        links.append(_link("Apply", job.apply_url))
+    lines.append(" · ".join(links))
+    return "\n".join(lines)

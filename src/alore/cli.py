@@ -1,7 +1,9 @@
 """Command line entry point: `uv run alore <command>`."""
 
 import argparse
+import os
 import re
+import time
 import sys
 from collections import Counter
 from pathlib import Path
@@ -12,6 +14,7 @@ from alore.config import ROOT, load_env
 from alore.http import make_client
 from alore.jobs import Job
 from alore.llm import make_providers
+from alore.notify import PAUSE_SECONDS, TelegramError, format_alert, make_telegram
 from alore.profile import load_profile
 from alore.render import compile_pdf, render_cv_tex
 from alore.screen import Verdict, screen
@@ -108,6 +111,48 @@ def _print_shortlist(items: list[tuple[Job, str, Verdict]], show: int) -> None:
     print(f"\n{len(items) - len(keep)} dropped by the AI check: not open to someone in Nigeria")
 
 
+# --- alerts --------------------------------------------------------------------
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def _send_alerts(store: Store) -> int:
+    """Send the best unsent matches to Telegram. Returns how many were sent."""
+    waiting = store.to_alert(_env_int("ALERT_MIN_MATCH", 6))
+    if not waiting:
+        print("\nAlerts: nothing new to send")
+        return 0
+    try:
+        telegram = make_telegram()
+    except RuntimeError as exc:
+        print(f"\nAlerts skipped: {exc}")
+        return 0
+    if not telegram.chat_id:
+        print("\nAlerts skipped: TELEGRAM_CHAT_ID is not set (run `uv run alore telegram-setup`)")
+        telegram.close()
+        return 0
+    batch = waiting[: _env_int("ALERT_MAX", 10)]
+    sent = 0
+    try:
+        for i, (job, category, verdict) in enumerate(batch):
+            if i:
+                time.sleep(PAUSE_SECONDS)
+            telegram.send(format_alert(job, category, verdict))
+            store.mark_alerted(job)  # only after Telegram accepted it
+            sent += 1
+    except TelegramError as exc:
+        print(f"Alerts stopped early ({_safe(str(exc), 200)})")
+    finally:
+        telegram.close()
+    print(f"\nAlerts: {sent} sent to Telegram, {len(waiting) - sent} waiting for the next run")
+    return sent
+
+
 # --- commands ------------------------------------------------------------------
 
 
@@ -128,6 +173,8 @@ def _collect(args: argparse.Namespace) -> int:
         if not args.no_ai:
             checked = _ai_check(store)
             _print_shortlist([x for x in store.screened() if x[0].key in checked], args.show)
+        if not args.no_alert:
+            _send_alerts(store)
     finally:
         store.close()
     return 1 if len(errors) == len(chosen) else 0
@@ -157,6 +204,43 @@ def _shortlist(args: argparse.Namespace) -> int:
     return 0
 
 
+def _alert(args: argparse.Namespace) -> int:
+    """Send any matches not yet alerted."""
+    store = Store(args.db)
+    try:
+        _send_alerts(store)
+    finally:
+        store.close()
+    return 0
+
+
+def _telegram_setup(args: argparse.Namespace) -> int:
+    """Find your chat id, or, once it is set, send a test message."""
+    try:
+        telegram = make_telegram()
+    except RuntimeError as exc:
+        print(f"{exc}. Create a bot with @BotFather in Telegram and put its token there.")
+        return 1
+    try:
+        if telegram.chat_id:
+            telegram.send("Alore is connected. Job alerts will arrive here.")
+            print("Test message sent. Check Telegram.")
+            return 0
+        chats = telegram.recent_chats()
+        if not chats:
+            print("No messages found. Open your bot in Telegram, send it any message, then run this again.")
+            return 1
+        print("Chats that messaged the bot (put yours in .env as TELEGRAM_CHAT_ID=<id>):")
+        for chat_id, name in chats.items():
+            print(f"  {chat_id}  {_safe(name, 40)}")
+        return 0
+    except TelegramError as exc:
+        print(f"Telegram error: {_safe(str(exc), 300)}")
+        return 1
+    finally:
+        telegram.close()
+
+
 def main() -> int:
     load_env()
     parser = argparse.ArgumentParser(prog="alore", description=__doc__)
@@ -176,6 +260,7 @@ def main() -> int:
 
     collect = sub.add_parser("collect", help="Fetch new jobs, filter them, and AI-check them")
     collect.add_argument("--source", action="append", help="Only this source (repeatable)")
+    collect.add_argument("--no-alert", action="store_true", help="Don't send Telegram alerts")
     common(collect)
     collect.set_defaults(func=_collect)
 
@@ -186,6 +271,13 @@ def main() -> int:
     recheck = sub.add_parser("recheck", help="Re-apply the current rules to every stored job")
     common(recheck, ai=False)
     recheck.set_defaults(func=_recheck)
+
+    alert = sub.add_parser("alert", help="Send matches not yet alerted to Telegram")
+    alert.add_argument("--db", default=str(DEFAULT_DB), help="SQLite database file")
+    alert.set_defaults(func=_alert)
+
+    setup = sub.add_parser("telegram-setup", help="Find your Telegram chat id, then send a test message")
+    setup.set_defaults(func=_telegram_setup)
 
     args = parser.parse_args()
     return args.func(args)
