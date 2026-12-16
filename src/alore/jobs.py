@@ -1,5 +1,6 @@
 """The one shape every collector produces, whatever the source."""
 
+import re
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -44,3 +45,30 @@ class Job(BaseModel):
         if not amount or rate is None or factor is None:
             return None
         return amount * rate * factor
+
+
+def company_name(raw: str) -> str:
+    """'Enveritas (YC S18, non-profit)' -> 'Enveritas': HN headers add notes and URLs."""
+    name = re.sub(r"\s*\(.*?(\)|$)", "", raw).split(" | ")[0].strip()
+    return name or raw.strip()
+
+
+# Words that describe where or how a role is worked, not what the role is.
+_NOT_ROLE_WORDS = {
+    "remote", "global", "globally", "worldwide", "anywhere", "contract", "contractor", "freelance",
+    "fulltime", "parttime", "hybrid", "onsite", "emea", "us", "uk", "eu", "europe", "latam", "apac",
+    "americas", "only", "the", "a", "an", "and", "or", "of", "for", "to", "in", "at", "with",
+}
+
+
+def role_fingerprint(job: Job) -> str:
+    """Company + the role's words, ignoring order, emoji and location/arrangement words.
+
+    Two postings with the same fingerprint are the same role posted twice (a re-post, a
+    reworded title, or one listing per country), so only one is alerted.
+    """
+    role = job.title.split("|")[0].lower()
+    role = re.sub(r"\b(full|part)[- ]time\b", lambda m: m.group(1) + "time", role)
+    role = re.sub(r"\bon[- ]site\b", "onsite", role)
+    words = {w for w in re.findall(r"[a-z0-9+#]+", role) if w not in _NOT_ROLE_WORDS}
+    return company_name(job.company).lower() + "|" + " ".join(sorted(words))

@@ -115,6 +115,11 @@ AI-code rescue gigs:
   `collect` ends by sending the best unsent matches (match >= ALERT_MIN_MATCH, default 6;
   at most ALERT_MAX, default 10, per run; never jobs marked "no" for Nigeria). A job is
   marked sent only after Telegram accepts it, so nothing is sent twice.
+- Duplicate filter (2026-12-16): the same role re-posted (a new HN month, a reworded
+  title, one post per region) is alerted once. Jobs match on company plus the set of role
+  words in the title (location, emoji and work-type words ignored). Repeats are recorded in
+  the `duplicates` table and never wait in the queue. On the 338 stored jobs it found 5
+  repeat groups and no wrong merges (Rise Data Labs' different Python roles stay apart).
 - Step 3 done (2026-12-16). On the 53 stored jobs that passed the rules, the AI check
   dropped 1 (US citizenship and clearance required) and ranked the rest: 39 jobs and
   13 AI-training gigs. Gemini answered 23, then ran out and Nemotron (free, OpenRouter)
