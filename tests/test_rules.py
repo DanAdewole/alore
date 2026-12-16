@@ -108,3 +108,16 @@ def test_ai_training_gigs_pass_but_are_flagged():
 ])
 def test_pay_never_rejects_a_job(extra):
     assert check(him("Backend Engineer", **extra), NOW).passed
+
+
+def test_stated_workplace_onsite_or_hybrid_abroad_is_rejected():
+    from alore.rules import workplace_not_allowed
+
+    def j(workplace, location):
+        return him("Backend Engineer", workplace=workplace, location=location)
+
+    assert workplace_not_allowed(j("onsite", "Lagos, Nigeria")) == "on-site only"
+    assert workplace_not_allowed(j("hybrid", "London")) == "hybrid outside Lagos"
+    assert workplace_not_allowed(j("hybrid", "Lagos, Nigeria")) is None
+    assert workplace_not_allowed(j("remote", "Remote, Nigeria")) is None
+    assert workplace_not_allowed(j("", "London")) is None  # not stated: left to the AI

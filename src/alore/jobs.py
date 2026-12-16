@@ -23,6 +23,8 @@ class Job(BaseModel):
     # Countries the source says may apply. Empty means the source doesn't say.
     allowed_countries: list[str] = []
     employment_type: str = ""
+    # "remote", "hybrid" or "onsite" when the source states it; empty when it doesn't.
+    workplace: str = ""
     salary_min: float | None = None
     salary_max: float | None = None
     salary_currency: str = ""

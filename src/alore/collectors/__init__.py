@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 import httpx
 
-from alore.collectors import himalayas, hn
+from alore.collectors import boards, himalayas, hn
 from alore.jobs import Job
 
 log = logging.getLogger(__name__)
@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 COLLECTORS: dict[str, Callable[[httpx.Client], list[Job]]] = {
     hn.NAME: hn.collect,
     himalayas.NAME: himalayas.collect,
+    boards.NAME: boards.collect,
 }
 
 

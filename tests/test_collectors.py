@@ -149,3 +149,80 @@ def test_one_failing_source_does_not_stop_the_others():
     jobs, errors = collect_all(client_for(hn_handler), {"broken": broken, "hn": working})
     assert len(jobs) == 1
     assert list(errors) == ["broken"] and "ConnectTimeout" in errors["broken"]
+
+
+# --- company boards ---------------------------------------------------------------------
+
+from alore.collectors import boards  # noqa: E402
+
+NOW = datetime.now(UTC)
+RECENT, OLD = NOW.isoformat(), "2020-01-01T00:00:00+00:00"
+
+GREENHOUSE = {"jobs": [
+    {"id": 1, "title": "Backend Engineer", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1",
+     "location": {"name": "Remote, Nigeria"}, "first_published": RECENT, "updated_at": RECENT,
+     "content": "&lt;p&gt;Build &amp;amp; ship APIs&lt;/p&gt;"},
+    {"id": 2, "title": "Old Role", "absolute_url": "u", "location": {"name": "Lagos"},
+     "first_published": OLD, "updated_at": OLD, "content": ""},
+]}
+LEVER = [{"id": "abc", "text": "Python Developer", "hostedUrl": "https://jobs.lever.co/acme/abc",
+          "applyUrl": "https://jobs.lever.co/acme/abc/apply", "createdAt": int(NOW.timestamp() * 1000),
+          "workplaceType": "hybrid", "country": "NG",
+          "categories": {"location": "Lagos", "commitment": "Full-time", "allLocations": ["Lagos"]},
+          "descriptionPlain": "About us", "lists": [{"text": "You will", "content": "<li>Write Python</li>"}],
+          "additionalPlain": ""}]
+ASHBY = {"jobs": [
+    {"id": "x1", "title": "Software Engineer", "jobUrl": "https://jobs.ashbyhq.com/acme/x1", "applyUrl": "a",
+     "publishedAt": RECENT, "location": "London", "secondaryLocations": [], "isRemote": True,
+     "workplaceType": "Hybrid", "employmentType": "FullTime", "descriptionPlain": "Do things",
+     "isListed": True, "compensation": {"compensationTierSummary": "£80K – £100K"}},
+    {"id": "x2", "title": "Hidden", "jobUrl": "u", "publishedAt": RECENT, "isListed": False},
+]}
+
+
+def boards_client(replies: dict) -> httpx.Client:
+    def handler(request):
+        for host, body in replies.items():
+            if host in str(request.url):
+                return body if isinstance(body, httpx.Response) else httpx.Response(200, json=body)
+        return httpx.Response(404)
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def companies(*specs):
+    return [boards.Company(company=name, ats=ats, slug=slug) for name, ats, slug in specs]
+
+
+def test_boards_reads_all_three_systems_and_keeps_fresh_postings():
+    client = boards_client({"greenhouse": GREENHOUSE, "lever.co": LEVER, "ashbyhq": ASHBY})
+    jobs = boards.collect(client, companies(("Acme GH", "greenhouse", "acme"), ("Acme LV", "lever", "acme"),
+                                            ("Acme AB", "ashby", "acme")), pause=0)
+    by_title = {j.title: j for j in jobs}
+    assert set(by_title) == {"Backend Engineer", "Python Developer", "Software Engineer"}  # old + unlisted dropped
+
+    gh = by_title["Backend Engineer"]
+    assert gh.key == "boards:greenhouse/acme/1" and gh.company == "Acme GH"
+    assert gh.description == "Build & ship APIs" and gh.workplace == "remote"
+
+    lv = by_title["Python Developer"]
+    assert lv.workplace == "hybrid" and lv.location == "Lagos" and "Write Python" in lv.description
+
+    ab = by_title["Software Engineer"]
+    assert ab.workplace == "hybrid"  # workplaceType wins over isRemote
+    assert "£80K – £100K" in ab.description
+
+
+def test_one_failing_board_does_not_hide_the_others():
+    client = boards_client({"greenhouse": httpx.Response(500), "ashbyhq": ASHBY})
+    jobs = boards.collect(client, companies(("A", "greenhouse", "a"), ("B", "ashby", "b")), pause=0)
+    assert [j.company for j in jobs] == ["B"]
+
+
+def test_all_boards_failing_is_an_error():
+    client = boards_client({})
+    with pytest.raises(RuntimeError, match="every board failed"):
+        boards.collect(client, companies(("A", "greenhouse", "a")), pause=0)
+
+
+def test_watchlist_file_is_valid():
+    assert all(c.slug for c in boards.load_watchlist())
