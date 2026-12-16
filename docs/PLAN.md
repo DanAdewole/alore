@@ -66,7 +66,11 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
-- Step 3b built: the AI check (`src/alore/screen.py`) sends jobs in batches of 10 to a
+- Step 3 done (2026-12-16). On the 53 stored jobs that passed the rules, the AI check
+  dropped 1 (US citizenship and clearance required) and ranked the rest: 39 jobs and
+  13 AI-training gigs. Gemini answered 23, then ran out and Nemotron (free, OpenRouter)
+  answered the other 30, so the fallback chain works. `uv run alore shortlist` lists them.
+- Step 3b: the AI check (`src/alore/screen.py`) sends jobs in batches of 10 to a
   chain of providers set by `AI_MODELS` in .env (`gemini:<model>`, `openrouter:<model>`);
   if one fails or runs out of quota, the next is tried. `scripts/eval_screen.py` scores
   models on 14 hand-labelled jobs.

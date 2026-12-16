@@ -31,7 +31,7 @@ EXPECTED = {
     HN + "50730705": "yes",      # Proofline: REMOTE worldwide
     HN + "50759755": "yes",      # Enveritas: Remote (Global)
     HIM + "honeycomb/jobs/forward-deploy-engineer-emea": "yes",
-    HIM + "spotter-labs/jobs/remote-backend-django-engineer-ai-algorithmic-systems-6993091807": "yes",
+    HIM + "spotter-labs/jobs/remote-backend-django-engineer-ai-algorithmic-systems-6993091807": "unclear",  # posting says only "Remote", no country list
     HIM + "hugging-face/jobs/senior-software-engineer-bot-detection-client-side-signals-emea-remote": "yes",
 }
 # Sanity checks on the match score.

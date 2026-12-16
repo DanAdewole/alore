@@ -12,7 +12,7 @@ tailored CV and cover letter and sends an alert. It never applies on its own.
 |---|---|---|
 | 1 | Master profile + LaTeX CV to PDF | Done |
 | 2 | Collectors: HN "Who is hiring", Himalayas ([source tests](docs/sources.md)) | Done |
-| 3 | Filtering and scoring: rules done, AI check next | In progress |
+| 3 | Filtering and scoring: rule filters, then an AI check (Nigeria-eligible, pay, red flags, match) | Done |
 | 4 | Telegram alerts | |
 | 5 | Tailored CV and cover letter per job | |
 | 6 | "Fix my AI-built code" gig hunter (Reddit, HN, Bluesky) | |
