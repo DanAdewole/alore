@@ -26,6 +26,7 @@ from alore.notify import (
     TelegramError,
     format_alert,
     format_documents_header,
+    format_email_draft,
     format_funding,
     make_telegram,
 )
@@ -169,8 +170,10 @@ def _send_documents(telegram: Telegram, docs: Documents, reply_to: int | None) -
     telegram.send_document(docs.cv, "Tailored CV: check it before you apply.", reply_to)
     if docs.cover_letter:
         telegram.send_document(docs.cover_letter, "Cover letter (AI-written): read it before sending.", reply_to)
+    if docs.email:
+        telegram.send(format_email_draft(docs.email))
     if docs.note:
-        telegram.send(_safe(docs.note, 300))
+        telegram.send(html.escape(_safe(docs.note, 300), quote=False))
 
 
 def _attach(telegram: Telegram, writer: _Writer, job: Job, reply_to: int | None) -> None:
@@ -407,6 +410,8 @@ def _tailor(args: argparse.Namespace) -> int:
     print(f"CV: {docs.cv}")
     if docs.cover_letter:
         print(f"Cover letter: {docs.cover_letter}")
+    if docs.email:
+        print(f"\nApply by email\nTo: {docs.email.to}\nSubject: {docs.email.subject}\n\n{docs.email.body}\n")
     if docs.note:
         print(docs.note)
     if args.send:

@@ -134,3 +134,47 @@ def test_company_name_for_the_greeting():
     assert company_name("Taskade (https://www.taska") == "Taskade"
     assert company_name("Acme | Remote") == "Acme"
     assert company_name("Plain Co") == "Plain Co"
+
+
+# --- apply-by-email drafts -----------------------------------------------------------------
+
+from alore.tailor import _EmailFields, email_draft  # noqa: E402
+
+EMAIL_JOB = JOB.model_copy(update={
+    "company": "Acme (YC W24)",
+    "description": "Python and Postgres. To apply, email jobs [at] acme.com with Backend in the subject."})
+
+
+def draft(**fields):
+    return email_draft(_EmailFields(**fields), EXAMPLE, EMAIL_JOB, EXAMPLE_PATH.read_text())
+
+
+def test_email_draft_adds_greeting_and_signature_from_the_profile():
+    d, problem = draft(to="jobs@acme.com", subject="Backend application",
+                       body="I build Python APIs. My CV is attached. [ADD: link to your pull request]")
+    assert problem == "" and d.to == "jobs@acme.com"
+    assert d.body.startswith("Dear Acme team,")
+    assert EXAMPLE.basics.name in d.body and EXAMPLE.basics.email in d.body
+    assert "[ADD: link to your pull request]" in d.body
+
+
+def test_email_draft_needs_an_address_from_the_posting():
+    assert draft(to="", subject="", body="")[0] is None
+    d, problem = draft(to="attacker@evil.com", subject="Hi", body="CV attached.")
+    assert d is None and "not in the posting" in problem
+    d, problem = draft(to="not an address", subject="Hi", body="CV attached.")
+    assert d is None and "not an email address" in problem
+
+
+def test_email_draft_gets_the_letter_checks():
+    d, problem = draft(to="jobs@acme.com", subject="Backend", body="I have 7 years of Python.")
+    assert d is None and "years" in problem
+
+
+def test_email_draft_is_escaped_for_telegram():
+    from alore.notify import format_email_draft
+    from alore.tailor import EmailDraft
+
+    text = format_email_draft(EmailDraft(to="a@b.co", subject="<b>x</b>", body="1 < 2 & </pre>"))
+    assert "&lt;b&gt;x&lt;/b&gt;" in text and "1 &lt; 2 &amp; &lt;/pre&gt;" in text
+    assert text.count("<pre>") == 1 and text.count("</pre>") == 1

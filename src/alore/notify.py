@@ -190,3 +190,13 @@ def format_funding(items, limit: int = 3500) -> list[str]:
         current += "\n\n" + block
     messages.append(current)
     return messages
+
+
+def format_email_draft(draft) -> str:
+    """An apply-by-email draft (tailor.EmailDraft) as tap-to-copy blocks."""
+    return (
+        "📧 <b>Apply by email</b> (read and correct before sending; attach the CV above)\n"
+        f"To: <code>{_e(draft.to, 120)}</code>\n"
+        f"Subject: <code>{_e(draft.subject, 150)}</code>\n\n"
+        f"<pre>{_e(draft.body, 2500)}</pre>"
+    )
