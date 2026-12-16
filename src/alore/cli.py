@@ -18,7 +18,7 @@ from alore.collectors import COLLECTORS, collect_all
 from alore.collectors.boards import WATCHLIST, load_watchlist
 from alore.config import ROOT, load_env
 from alore.http import make_client
-from alore.jobs import Job
+from alore.jobs import Job, role_fingerprint
 from alore.llm import make_providers
 from alore.notify import (
     PAUSE_SECONDS,
@@ -216,8 +216,21 @@ def _send_alerts(store: Store) -> int:
         print("\nAlerts skipped: TELEGRAM_CHAT_ID is not set (run `uv run alore telegram-setup`)")
         telegram.close()
         return 0
-    batch = waiting[: _env_int("ALERT_MAX", 10)]
-    writer = _make_writer()
+    # Same role posted twice (re-post, reworded title, one per country): alert it once.
+    seen = {role_fingerprint(j): j for j in store.alerted_jobs()}
+    batch, duplicates = [], 0
+    for job, category, verdict in waiting:
+        fp = role_fingerprint(job)
+        if fp in seen:
+            store.mark_duplicate(job, seen[fp])
+            duplicates += 1
+        elif len(batch) < _env_int("ALERT_MAX", 10):
+            seen[fp] = job
+            batch.append((job, category, verdict))
+    if duplicates:
+        print(f"\nAlerts: {duplicates} skipped as repeats of a role already alerted")
+    waiting = [x for x in waiting if not store.is_duplicate(x[0])]
+    writer = _make_writer() if batch else None
     sent = 0
     try:
         for i, (job, category, verdict) in enumerate(batch):

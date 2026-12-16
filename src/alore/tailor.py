@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
-from alore.jobs import Job
+from alore.jobs import Job, company_name
 from alore.profile import Profile
 from alore.render import compile_pdf, page_count, render_cv_tex, render_tex
 from alore.screen import Provider, _clip
@@ -285,12 +285,6 @@ class Documents(BaseModel):
     cover_letter: Path | None = None
     email: EmailDraft | None = None  # when the posting says to apply by email
     note: str = ""  # e.g. why a cover letter was dropped
-
-
-def company_name(raw: str) -> str:
-    """'Enveritas (YC S18, non-profit)' -> 'Enveritas': HN headers add notes and URLs."""
-    name = re.sub(r"\s*\(.*?(\)|$)", "", raw).split(" | ")[0].strip()
-    return name or raw.strip()
 
 
 def _slug(text: str) -> str:

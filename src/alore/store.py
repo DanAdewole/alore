@@ -31,6 +31,11 @@ CREATE TABLE IF NOT EXISTS news_seen (
     url         TEXT PRIMARY KEY,   -- a news article already read by the funding watch
     seen_at     TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS duplicates (
+    key         TEXT PRIMARY KEY REFERENCES jobs(key),
+    same_as     TEXT NOT NULL,      -- the key of the job that was alerted instead
+    found_at    TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS alerts (
     key         TEXT PRIMARY KEY REFERENCES jobs(key),
     sent_at     TEXT NOT NULL
@@ -120,6 +125,7 @@ class Store:
                  AND json_extract(a.verdict, '$.nigeria_ok') != 'no'
                  AND json_extract(a.verdict, '$.match') >= ?
                  AND NOT EXISTS (SELECT 1 FROM alerts s WHERE s.key = j.key)
+                 AND NOT EXISTS (SELECT 1 FROM duplicates d WHERE d.key = j.key)
                ORDER BY json_extract(a.verdict, '$.match') DESC,
                         json_extract(a.verdict, '$.nigeria_ok') = 'yes' DESC,
                         j.first_seen DESC""",
@@ -155,3 +161,17 @@ class Store:
         with self.conn:
             self.conn.executemany("INSERT OR IGNORE INTO news_seen (url, seen_at) VALUES (?, ?)",
                                   [(u, now) for u in urls])
+
+    def alerted_jobs(self) -> list[Job]:
+        rows = self.conn.execute("SELECT j.data FROM jobs j JOIN alerts a ON a.key = j.key").fetchall()
+        return [Job.model_validate_json(d) for (d,) in rows]
+
+    def mark_duplicate(self, job: Job, same_as: Job) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR IGNORE INTO duplicates (key, same_as, found_at) VALUES (?, ?, ?)",
+                (job.key, same_as.key, datetime.now(UTC).isoformat()),
+            )
+
+    def is_duplicate(self, job: Job) -> bool:
+        return self.conn.execute("SELECT 1 FROM duplicates WHERE key = ?", (job.key,)).fetchone() is not None
