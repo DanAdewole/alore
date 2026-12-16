@@ -47,3 +47,16 @@ def test_minimal_profile_renders_without_optional_sections():
 def test_compiles_to_pdf(tmp_path):
     pdf = compile_pdf(render_cv_tex(load_profile(EXAMPLE)), tmp_path, "cv")
     assert pdf.exists() and pdf.read_bytes().startswith(b"%PDF")
+
+
+def test_awards_and_activities_render_escaped():
+    profile = Profile.model_validate(
+        {
+            "basics": {"name": "A", "email": "a@b.c"},
+            "awards": ["Top 1% award"],
+            "activities": ["IEEE & GDSC member"],
+        }
+    )
+    tex = render_cv_tex(profile)
+    assert r"\section{Awards}" in tex and r"Top 1\% award" in tex
+    assert r"\section{Activities}" in tex and r"IEEE \& GDSC member" in tex

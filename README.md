@@ -12,7 +12,7 @@ tailored CV and cover letter and sends an alert. It never applies on its own.
 |---|---|---|
 | 1 | Master profile + LaTeX CV to PDF | Done |
 | 2 | Collectors: HN "Who is hiring", Himalayas ([source tests](docs/sources.md)) | Done |
-| 3 | Filtering and scoring (rules first, then AI) | Next |
+| 3 | Filtering and scoring: rule filters, then an AI check (Nigeria-eligible, pay, red flags, match) | Done |
 | 4 | Telegram alerts | |
 | 5 | Tailored CV and cover letter per job | |
 | 6 | "Fix my AI-built code" gig hunter (Reddit, HN, Bluesky) | |
@@ -30,7 +30,7 @@ cp profile/profile.example.yaml profile/profile.yaml   # then fill in your detai
 
 ```bash
 uv run alore render          # builds output/cv.pdf from profile/profile.yaml
-uv run alore collect         # fetches fresh jobs from every source and lists them
+uv run alore collect         # fetches new jobs, filters them, lists the ones that pass
 uv run pytest
 ```
 

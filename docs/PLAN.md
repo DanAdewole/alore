@@ -8,7 +8,8 @@ The owner is a backend developer (strongest in Python) moving into AI and lookin
 LinkedIn jobs are often fake, stale or seen too late. Alore should:
 
 1. Find fresh, real roles at little-known startups (newly funded, lean teams) that are
-   open to someone living in Nigeria and pay in USD/GBP, at least $1,000-1,500 a month.
+   open to someone living in Nigeria and pay in USD/GBP. Pay is shown, never used to reject
+   a job: the owner decides (decided 2026-12-04).
    Any country outside Africa is fine (US, UK, Canada, EU, Israel, Singapore, Turkey...).
 2. Find "fix / rescue / rewrite my AI-built code" gigs, on Reddit and any other platform
    that proves to have them.
@@ -47,7 +48,7 @@ AI-code rescue gigs:
 ## AI check on each posting (step 3)
 
 1. Can someone in Nigeria take it? (many "remote" roles are US-only; most important check)
-2. Does it pay at least $1,000-1,500 a month?
+2. What does it pay? (reported for the owner to judge; never a reason to reject)
 3. Is it legitimate? (red flags: pay-for-training, Telegram-only contact, vague company)
 4. How well does it match the profile?
 
@@ -58,10 +59,22 @@ AI-code rescue gigs:
   (Nigeria-eligible search) into one `Job` shape; one failing source never stops the
   others. Source test results and reasons are in docs/sources.md. Remotive and RemoteOK
   are deferred; company boards (Ashby/Greenhouse/Lever) wait for step 7.
-- Jobs are not stored yet; SQLite storage (to avoid repeat alerts) comes with step 3.
-- **Blocked on the owner:** their real experience / current CV, to write `profile/profile.yaml`
-  (git-ignored). Until then the example profile is used.
-- **Open question for the owner:** include AI-training gig marketplaces (Mercor, micro1,
-  Invisible, Turing, Alignerr)? They are real, paid and open to Nigeria, but not startup jobs.
-- Next: step 3, filtering. Free rules first (freshness, region words like "US only",
-  role type), then a small model for the unclear cases.
+- Step 3a done: free rule filters (src/alore/rules.py) and SQLite storage (alore.db,
+  git-ignored). `collect` stores only new jobs, so nothing is shown twice. On 265 live jobs,
+  52 passed. Rules reject only clear mismatches; unclear posts go on to the AI check.
+- **Decided (2026-12-04):** AI-training gig marketplaces (Mercor, micro1, Turing, Rise Data
+  Labs...) are kept but flagged as their own category, listed separately.
+- Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
+  Awards and activities were added to the schema.
+- Step 3 done (2026-12-16). On the 53 stored jobs that passed the rules, the AI check
+  dropped 1 (US citizenship and clearance required) and ranked the rest: 39 jobs and
+  13 AI-training gigs. Gemini answered 23, then ran out and Nemotron (free, OpenRouter)
+  answered the other 30, so the fallback chain works. `uv run alore shortlist` lists them.
+- Step 3b: the AI check (`src/alore/screen.py`) sends jobs in batches of 10 to a
+  chain of providers set by `AI_MODELS` in .env (`gemini:<model>`, `openrouter:<model>`);
+  if one fails or runs out of quota, the next is tried. `scripts/eval_screen.py` scores
+  models on 14 hand-labelled jobs.
+- **AI providers checked (2026-12-05):** Gemini (owner's key) and OpenRouter free models
+  (20 requests/min, 50/day) are usable. OpenCode Zen has free models, but its docs say they
+  only work inside the OpenCode tool (other clients get HTTP 403), so they are not used.
+  Z.ai's GLM Coding Plan is limited to supported coding tools, so not used either.

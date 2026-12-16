@@ -104,4 +104,22 @@
 \end{itemize}
 \BLOCK{endif}
 
+\BLOCK{if p.awards}
+\section{Awards}
+\begin{itemize}
+  \BLOCK{for a in p.awards}
+  \item \VAR{a | tex}
+  \BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+
+\BLOCK{if p.activities}
+\section{Activities}
+\begin{itemize}
+  \BLOCK{for a in p.activities}
+  \item \VAR{a | tex}
+  \BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+
 \end{document}
