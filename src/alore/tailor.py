@@ -49,7 +49,7 @@ The profile lists items with ids. Answer only with ids that appear in it:
 - experience: for EVERY role id, the ids of its most relevant bullets, best first
   (up to 5 for the three most recent roles, up to 2 for older roles).
 - projects: up to 3 project ids that best support this application, best first.
-- skill_groups: skill group ids, most relevant first; leave out groups irrelevant to the job.
+- skill_groups: skill group ids, most relevant first.
 - skills_first: skills from the profile (exact spelling) to list first in their group.
 
 Cover letter: set asks_for_cover_letter to true only if the posting asks for a cover
@@ -165,7 +165,9 @@ def apply_plan(p: Profile, plan: Plan, limits: Limits = Limits()) -> Profile:
 
     projects = (_pick(p.projects, "p", plan.projects) or p.projects[:2])[: limits.projects]
 
-    groups = _pick(p.skills, "s", plan.skill_groups) or list(p.skills)
+    # Skill groups are only reordered, never dropped: a weak model once dropped a core group.
+    chosen = _pick(p.skills, "s", plan.skill_groups)
+    groups = chosen + [g for g in p.skills if g not in chosen]
     first = {s.strip().lower() for s in plan.skills_first}
     skills = [g.model_copy(update={"items": sorted(g.items, key=lambda s: s.lower() not in first)})
               for g in groups]

@@ -46,7 +46,9 @@ def test_plan_selects_and_orders_only_real_items():
     out = apply_plan(EXAMPLE, plan)
     assert [b.text for b in out.experience[0].bullets] == [first.bullets[1].text, first.bullets[0].text]
     assert [pr.name for pr in out.projects] == [EXAMPLE.projects[0].name]
-    assert [g.category for g in out.skills] == [EXAMPLE.skills[1].category, EXAMPLE.skills[0].category]
+    cats = [g.category for g in out.skills]
+    assert cats[:2] == [EXAMPLE.skills[1].category, EXAMPLE.skills[0].category]
+    assert sorted(cats) == sorted(g.category for g in EXAMPLE.skills)  # reordered, none dropped
     assert all_profile_text(out) <= all_profile_text(EXAMPLE)  # nothing new appears
 
 

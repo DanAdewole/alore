@@ -154,3 +154,30 @@ def test_fallback_fails_when_all_fail():
         chain.complete_json("s", "u", {})
     chain.close()
     assert all(p.closed for p in chain.providers)
+
+
+class _Counting(_Stub):
+    def __init__(self, model, answer=None, error=None):
+        super().__init__(model, answer, error)
+        self.calls = 0
+
+    def complete_json(self, system, user, schema):
+        self.calls += 1
+        return super().complete_json(system, user, schema)
+
+
+def test_fallback_skips_a_failed_provider_for_the_rest_of_the_run():
+    down, up = _Counting("a", error=RuntimeError("overloaded")), _Counting("b", answer="{}")
+    chain = Fallback([down, up])
+    for _ in range(3):
+        assert chain.complete_json("s", "u", {}) == "{}"
+    assert down.calls == 1 and up.calls == 3
+
+
+def test_fallback_retries_everyone_once_all_have_failed():
+    a = _Counting("a", error=RuntimeError("down"))
+    chain = Fallback([a])
+    for _ in range(2):
+        with pytest.raises(RuntimeError):
+            chain.complete_json("s", "u", {})
+    assert a.calls == 2
