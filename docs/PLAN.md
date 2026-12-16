@@ -69,6 +69,13 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- Hosting (2026-12-16): GitHub Actions, private repo, twice a day (07:00 and 17:00 UTC).
+  Secrets in repo secrets; profile as PROFILE_YAML_B64; the database is a file on the
+  private pre-release "alore-state" (outside git; restore step has no fallback, so a lost
+  database fails the run instead of re-sending every alert). Tectonic 0.17.0 pinned by
+  SHA-256; actions pinned by commit. Laptop launchd schedule removed (one runner only).
+  Free private-repo quota is 2,000 minutes a month; a run with 10 CVs on free models takes
+  about 20-25 minutes, so two runs a day is close to the limit: lower ALERT_MAX if needed.
 - Step 7 done (2026-12-16), except Workable boards:
   - 7a: `boards` collector reads Greenhouse, Lever and Ashby boards listed in
     config/watchlist.yaml (Moniepoint, LemFi, Andela so far). Only boards confirmed by hand:
