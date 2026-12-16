@@ -69,6 +69,8 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- **Decided (2026-12-16): step 6 skipped.** No free, allowed source yields "fix my
+  AI-built code" gigs (details in docs/sources.md). Next: the scheduler, then step 7.
 - **Decided (2026-12-16):** Nigeria-based jobs count too: remote, or hybrid in Lagos.
   Fully on-site roles stay out. Nigerian company boards are added to step 7.
 - Step 5 done (2026-12-16): each alert gets a tailored CV, and a cover letter when the
