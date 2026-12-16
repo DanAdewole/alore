@@ -1,0 +1,90 @@
+# Runs `alore collect` on GitHub's servers twice a day, so it works when the laptop is off.
+#
+# Secrets (Settings > Secrets and variables > Actions): GEMINI_API_KEY, OPENROUTER_API_KEY,
+# AI_MODELS, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, and PROFILE_YAML_B64 (profile.yaml, base64).
+# The database that stops alerts repeating is kept between runs as a file on the private
+# release "alore-state" (not in git). scripts/state.sh pulls or pushes it from the laptop.
+
+name: alore
+
+on:
+  schedule:
+    - cron: "0 7 * * *"   # 08:00 in Lagos (UTC+1). GitHub may start scheduled runs late.
+    - cron: "0 17 * * *"  # 18:00 in Lagos
+  workflow_dispatch:       # "Run workflow" button, for a run now
+
+permissions:
+  contents: write  # only to update the database file on the alore-state release
+
+concurrency:
+  group: alore      # never two runs at once: both would edit the same database
+  cancel-in-progress: false
+
+env:
+  TECTONIC_URL: https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz
+  TECTONIC_SHA256: 8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7
+
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      - name: Install Tectonic (pinned version, checksum checked)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/tectonic.tgz" "$TECTONIC_URL"
+          echo "$TECTONIC_SHA256  $RUNNER_TEMP/tectonic.tgz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/tectonic.tgz" -C "$HOME/.local/bin" tectonic
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Reuse Tectonic's downloaded TeX files
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/Tectonic
+          key: tectonic-0.17.0-${{ hashFiles('templates/*.j2') }}
+          restore-keys: tectonic-0.17.0-
+
+      - name: Install Alore
+        run: uv sync --locked
+
+      - name: Restore the database
+        id: restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # No fallback on purpose: starting from an empty database would re-send every alert.
+        run: gh release download alore-state --pattern alore.db --dir .
+
+      - name: Write the profile
+        env:
+          PROFILE_YAML_B64: ${{ secrets.PROFILE_YAML_B64 }}
+        run: printf '%s' "$PROFILE_YAML_B64" | base64 --decode > profile/profile.yaml
+
+      - name: Collect, filter, AI-check, alert
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AI_MODELS: ${{ secrets.AI_MODELS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+        run: uv run alore collect
+
+      - name: Save the database
+        # Also after a failed run: alerts already sent are recorded, so they aren't sent again.
+        if: always() && steps.restore.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload alore-state alore.db --clobber
+
+      - name: Tell the owner if the run failed
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          uv run python -c "import os; from alore.cli import _notify_failure; _notify_failure('GitHub Actions run failed. Log: ' + os.environ['RUN_URL'])"

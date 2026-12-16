@@ -7,3 +7,4 @@ __pycache__/
 profile/profile.yaml
 output/
 *.db
+*.db.bak

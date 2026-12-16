@@ -39,11 +39,18 @@ uv run alore watch add ashby bokra "Bokra"   # watch a company's board (config/w
 uv run pytest
 ```
 
-Run automatically on a Mac (08:00 and 18:00; catches up after sleep; log in `output/logs/`):
+Runs automatically on **GitHub Actions** at 08:00 and 18:00 Lagos time
+(`.github/workflows/alore.yml`), so it works when the laptop is off. Settings come from the
+repo's encrypted secrets (the `.env` values, plus `PROFILE_YAML_B64`). The database lives on
+the private release `alore-state`, not in git:
 
 ```bash
-scripts/schedule_mac.sh install      # also: status, run (once now), uninstall
+gh workflow run alore.yml           # run now
+scripts/state.sh pull               # copy GitHub's database here, then: uv run alore shortlist
 ```
+
+The laptop schedule (`scripts/schedule_mac.sh`) is the alternative: use one or the other,
+never both, or every alert arrives twice.
 
 Settings go in `.env` (never committed):
 
