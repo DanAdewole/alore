@@ -1,7 +1,7 @@
 # Companies whose public hiring boards Alore checks on every run (step 7).
 # Only boards confirmed to belong to the company: guessing from a name gives false
 # matches (e.g. "grey" on Greenhouse is the ad agency, "sabi" on Ashby a US startup).
-# ats: greenhouse | lever | ashby
+# ats: greenhouse | lever | ashby | workable (Workable: confirmed names only; unknown ones get us throttled)
 companies:
   - company: Moniepoint
     ats: greenhouse
@@ -15,3 +15,15 @@ companies:
     ats: ashby
     slug: andela
     why: African tech talent company (checked 2026-12-16)
+  - company: Renmoney
+    ats: workable
+    slug: renmoney
+    why: Nigerian financial services; Workable account name is Renmoney (checked 2026-12-16)
+  - company: FairMoney
+    ats: workable
+    slug: fairmoney
+    why: Nigerian mobile bank; Workable account name is FairMoney (checked 2026-12-16)
+  - company: Kuda
+    ats: workable
+    slug: kuda
+    why: Nigerian digital bank; Workable account name is Kuda Technologies Ltd (checked 2026-12-16)

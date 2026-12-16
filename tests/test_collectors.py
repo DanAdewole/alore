@@ -226,3 +226,36 @@ def test_all_boards_failing_is_an_error():
 
 def test_watchlist_file_is_valid():
     assert all(c.slug for c in boards.load_watchlist())
+
+
+WORKABLE = {"name": "Acme", "jobs": [
+    {"shortcode": "AB12", "title": "Java Developer", "url": "https://apply.workable.com/j/AB12",
+     "application_url": "https://apply.workable.com/j/AB12/apply", "published_on": NOW.date().isoformat(),
+     "employment_type": "Full-time", "telecommuting": False, "city": "Lagos", "country": "Nigeria",
+     "locations": [{"country": "Nigeria", "city": "Lagos", "hidden": False}],
+     "description": "<p>Build <b>APIs</b> &amp; more</p>"},
+    {"shortcode": "CD34", "title": "Backend Developer", "url": "u", "published_on": NOW.date().isoformat(),
+     "telecommuting": True, "locations": [{"country": "Serbia", "city": "", "hidden": False}]},
+    {"shortcode": "OLD1", "title": "Old", "url": "u", "published_on": "2020-01-01"},
+]}
+
+
+def test_workable_board():
+    client = boards_client({"workable.com": WORKABLE})
+    jobs = boards.collect(client, companies(("Acme", "workable", "acme")), pause=0)
+    by_code = {j.source_id.split("/")[-1]: j for j in jobs}
+    assert set(by_code) == {"AB12", "CD34"}
+    lagos = by_code["AB12"]
+    assert lagos.location == "Lagos, Nigeria" and lagos.workplace == ""  # not remote may still be hybrid
+    assert lagos.description == "Build APIs & more" and lagos.apply_url.endswith("/apply")
+    assert by_code["CD34"].workplace == "remote" and by_code["CD34"].location == "Serbia"
+
+
+def test_workable_nulls_and_malformed_postings():
+    data = {"jobs": [
+        {"shortcode": "N1", "title": "Python Developer", "url": "u", "published_on": NOW.date().isoformat(),
+         "city": None, "locations": [{"country": "Nigeria", "city": "Lagos", "region": None}]},
+        {"shortcode": "BAD", "title": None, "url": "u", "published_on": "not a date"},
+    ]}
+    jobs = boards.collect(boards_client({"workable.com": data}), companies(("Acme", "workable", "acme")), pause=0)
+    assert [j.title for j in jobs] == ["Python Developer"]  # the malformed one is skipped, not fatal
