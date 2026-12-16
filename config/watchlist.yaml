@@ -1,0 +1,17 @@
+# Companies whose public hiring boards Alore checks on every run (step 7).
+# Only boards confirmed to belong to the company: guessing from a name gives false
+# matches (e.g. "grey" on Greenhouse is the ad agency, "sabi" on Ashby a US startup).
+# ats: greenhouse | lever | ashby
+companies:
+  - company: Moniepoint
+    ats: greenhouse
+    slug: moniepoint
+    why: Nigerian fintech; board's company_name is Moniepoint, Lagos HQ (checked 2026-12-16)
+  - company: LemFi
+    ats: ashby
+    slug: lemfi
+    why: Nigerian-founded remittance fintech; postings link to lemfi.com (checked 2026-12-16)
+  - company: Andela
+    ats: ashby
+    slug: andela
+    why: African tech talent company (checked 2026-12-16)

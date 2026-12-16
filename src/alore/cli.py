@@ -5,13 +5,17 @@ import html
 import os
 import re
 import time
+
+import yaml
 import sys
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
 from alore import rules
+from alore import funding
 from alore.collectors import COLLECTORS, collect_all
+from alore.collectors.boards import WATCHLIST, load_watchlist
 from alore.config import ROOT, load_env
 from alore.http import make_client
 from alore.jobs import Job
@@ -22,6 +26,7 @@ from alore.notify import (
     TelegramError,
     format_alert,
     format_documents_header,
+    format_funding,
     make_telegram,
 )
 from alore.profile import load_profile
@@ -230,6 +235,90 @@ def _send_alerts(store: Store) -> int:
     return sent
 
 
+# --- funding watch -----------------------------------------------------------------
+
+
+def _funding_watch(store: Store) -> None:
+    """Report newly funded companies (and possible hiring boards) found in the news."""
+    with make_client() as client:
+        articles, errors = funding.fetch_articles(client)
+        for name, err in errors.items():
+            print(f"Funding watch: feed {name} failed ({err})")
+        unseen = store.unseen_urls([a.url for a in articles])
+        new = [a for a in articles if a.url in unseen]
+        candidates = funding.money_headlines(new)
+        found: list[funding.Funded] = []
+        if candidates:
+            try:
+                provider = make_providers()
+            except RuntimeError as exc:
+                print(f"Funding watch skipped: {exc}")
+                return
+            try:
+                found = funding.pick_rounds(provider, candidates)[: funding.MAX_COMPANIES]
+            except Exception as exc:  # AI down: try these headlines again next run
+                print(f"Funding watch stopped ({type(exc).__name__}: {_safe(str(exc), 200)})")
+                return
+            finally:
+                provider.close()
+            for f in found:
+                funding.find_boards(client, f)
+    print(f"\nFunding watch: {len(new)} new articles, {len(candidates)} about money, {len(found)} company rounds")
+    for f in found:
+        print(f"  {_safe(f.company, 40)} {_safe(f.amount, 20)} | boards: {_safe(', '.join(f.boards) or 'none', 150)}")
+    if found:
+        try:
+            telegram = make_telegram()
+        except RuntimeError as exc:
+            print(f"Funding digest not sent: {exc}")
+            return
+        try:
+            for message in format_funding(found):
+                telegram.send(message)
+        except TelegramError as exc:  # not marked seen: the digest is retried next run
+            print(f"Funding digest not sent ({_safe(str(exc), 200)})")
+            return
+        finally:
+            telegram.close()
+    store.mark_seen([a.url for a in new])
+
+
+_SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,80}")
+
+
+def _watch_add(args: argparse.Namespace) -> int:
+    """Add a confirmed hiring board to config/watchlist.yaml."""
+    if args.ats not in ("greenhouse", "lever", "ashby") or not _SLUG.fullmatch(args.slug):
+        print("Usage: alore watch add <greenhouse|lever|ashby> <slug> <company name>")
+        return 1
+    if any(c.ats == args.ats and c.slug == args.slug for c in load_watchlist()):
+        print("Already watched.")
+        return 0
+    entry = yaml.safe_dump(
+        [{"company": args.company[:80], "ats": args.ats, "slug": args.slug,
+          "why": f"added by owner {datetime.now():%Y-%m-%d}"}], allow_unicode=True, sort_keys=False)
+    before = WATCHLIST.read_text(encoding="utf-8")
+    WATCHLIST.write_text(before.rstrip("\n") + "\n" + "".join(f"  {line}\n" for line in entry.splitlines()),
+                         encoding="utf-8")
+    try:
+        load_watchlist()
+    except Exception as exc:  # never leave a broken watchlist behind
+        WATCHLIST.write_text(before, encoding="utf-8")
+        print(f"Not added: {exc}")
+        return 1
+    print(f"Watching {args.company} ({args.ats}/{args.slug}). It is checked on every `collect`.")
+    return 0
+
+
+def _funding(args: argparse.Namespace) -> int:
+    store = Store(args.db)
+    try:
+        _funding_watch(store)
+    finally:
+        store.close()
+    return 0
+
+
 # --- commands ------------------------------------------------------------------
 
 
@@ -253,6 +342,8 @@ def _collect(args: argparse.Namespace) -> int:
             _print_shortlist([x for x in store.screened() if x[0].key in checked], args.show)
         if not args.no_alert:
             _send_alerts(store)
+        if not args.no_funding:
+            _funding_watch(store)
     finally:
         store.close()
     if chosen and len(errors) == len(chosen):
@@ -378,6 +469,7 @@ def main() -> int:
     collect = sub.add_parser("collect", help="Fetch new jobs, filter them, and AI-check them")
     collect.add_argument("--source", action="append", help="Only this source (repeatable)")
     collect.add_argument("--no-alert", action="store_true", help="Don't send Telegram alerts")
+    collect.add_argument("--no-funding", action="store_true", help="Skip the funding watch")
     common(collect)
     collect.set_defaults(func=_collect)
 
@@ -398,6 +490,18 @@ def main() -> int:
     tailor_cmd.add_argument("--send", action="store_true", help="Also send the documents to Telegram")
     tailor_cmd.add_argument("--db", default=str(DEFAULT_DB), help="SQLite database file")
     tailor_cmd.set_defaults(func=_tailor)
+
+    fund = sub.add_parser("funding", help="Check tech news for newly funded companies")
+    fund.add_argument("--db", default=str(DEFAULT_DB), help="SQLite database file")
+    fund.set_defaults(func=_funding)
+
+    watch = sub.add_parser("watch", help="Manage the company watchlist")
+    watch_sub = watch.add_subparsers(dest="watch_command", required=True)
+    add = watch_sub.add_parser("add", help="Watch a company's hiring board")
+    add.add_argument("ats", help="greenhouse, lever or ashby")
+    add.add_argument("slug", help="The board's name in its URL, e.g. moniepoint")
+    add.add_argument("company", help="The company's name")
+    add.set_defaults(func=_watch_add)
 
     setup = sub.add_parser("telegram-setup", help="Find your Telegram chat id, then send a test message")
     setup.set_defaults(func=_telegram_setup)

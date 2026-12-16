@@ -165,3 +165,28 @@ def format_alert(job: Job, category: str, verdict: Verdict) -> str:
 def format_documents_header(job: Job) -> str:
     """Heads the documents sent on request (`alore tailor --send`)."""
     return f"<b>Documents for:</b> {_e(job.title, 150)}\n{_e(job.company, 80)} · {_link('Posting', job.url)}"
+
+
+def format_funding(items, limit: int = 3500) -> list[str]:
+    """Digest of newly funded companies (funding.Funded), split into messages under `limit`."""
+    blocks = []
+    for f in items:
+        where = f" ({_e(f.country, 40)})" if f.country else ""
+        amount = f", {_e(f.amount, 40)}" if f.amount else ""
+        lines = [f"<b>{_e(f.company, 80)}</b>{where}{amount} · {_link(_e(f.article.feed, 30), f.article.url)}"]
+        if f.boards:
+            lines += [f"Possible board: {_e(b, 160)}" for b in f.boards[:2]]
+            ats, slug = f.board_specs[0]
+            name = _e(f.company.replace('"', ""), 80)
+            lines.append(f'If it\'s theirs: <code>uv run alore watch add {_e(ats, 20)} {_e(slug, 60)} "{name}"</code>')
+        else:
+            lines.append("No public hiring board found.")
+        blocks.append("\n".join(lines))
+    messages, current = [], "<b>💰 Newly funded: may be hiring soon</b>"
+    for block in blocks:
+        if len(current) + len(block) + 2 > limit:
+            messages.append(current)
+            current = "<b>💰 Newly funded (continued)</b>"
+        current += "\n\n" + block
+    messages.append(current)
+    return messages

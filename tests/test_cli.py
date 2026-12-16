@@ -22,7 +22,7 @@ def test_a_run_where_every_source_fails_is_reported_on_telegram(monkeypatch, tmp
     fake = FakeTelegram()
     monkeypatch.setattr(cli, "make_telegram", lambda: fake)
     monkeypatch.setattr(cli, "collect_all", lambda client, chosen: ([], {n: "<b>down</b>" for n in chosen}))
-    args = argparse.Namespace(source=None, db=str(tmp_path / "t.db"), no_ai=True, no_alert=True, show=5)
+    args = argparse.Namespace(source=None, db=str(tmp_path / "t.db"), no_ai=True, no_alert=True, no_funding=True, show=5)
 
     assert cli._collect(args) == 1
     assert len(fake.sent) == 1 and "Alore run failed" in fake.sent[0]

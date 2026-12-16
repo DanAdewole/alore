@@ -16,7 +16,7 @@ tailored CV and cover letter and sends an alert. It never applies on its own.
 | 4 | Telegram alerts | Done |
 | 5 | Tailored CV and cover letter per job | Done |
 | 6 | "Fix my AI-built code" gig hunter | Skipped: no usable source ([tests](docs/sources.md)) |
-| 7 | Funding watchlist | |
+| 7 | Company boards watchlist + funding watch | Done (Workable boards pending) |
 
 ## Setup
 
@@ -34,6 +34,8 @@ uv run alore collect         # fetch new jobs, filter, AI-check, send Telegram a
 uv run alore shortlist       # every checked job, best match first
 uv run alore alert           # send matches not yet alerted (each with its tailored CV)
 uv run alore tailor <url>    # tailored CV (+ cover letter if asked) for one job; --send to Telegram
+uv run alore funding         # newly funded companies from tech news, with possible hiring boards
+uv run alore watch add ashby bokra "Bokra"   # watch a company's board (config/watchlist.yaml)
 uv run pytest
 ```
 

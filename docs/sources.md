@@ -47,3 +47,19 @@ Alore's alerts always include the source name and the original job link.
 Conclusion: no free, allowed source yields rescue gigs to scan. This kind of work comes in
 through a listing the owner posts (Contra, Upwork, Fiverr, Codementor) or the HN
 "Who wants to be hired?" thread, not through scanning.
+
+## Step 7: company boards and funding news (tested 2026-12-16)
+
+| Source | What we found | Verdict |
+|---|---|---|
+| Moniepoint (Greenhouse) | 77 jobs, 57 in Nigeria; 0 engineering (branch, sales, admin) | Watched |
+| LemFi (Ashby) | 30 jobs; engineering roles are London hybrid | Watched |
+| Andela (Ashby) | 1 job | Watched |
+| Renmoney, FairMoney, Kuda (Workable) | 107 / 44 / 2 jobs; Renmoney has Lagos Java dev and SRE roles | Pending: Workable throttled us |
+| Name guesses | "grey" (Greenhouse) is GREY ad agency; "sabi" (Ashby) is a US hardware startup | Never auto-add a board |
+| TechCabal RSS, Disrupt Africa RSS | 10 items each, African startup rounds | Used for the funding watch |
+| TechCrunch venture RSS | 20 items; many are VC funds, filtered by the AI | Used for the funding watch |
+| Techpoint Africa RSS | HTTP 403 | Dropped |
+
+Workable: repeated requests for names that don't exist get the client throttled. Only
+call Workable for confirmed account names.

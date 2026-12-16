@@ -79,7 +79,8 @@ For each job, return:
 - nigeria_ok:
   "no" only when the posting explicitly limits where the candidate may live or be authorised
   to work (e.g. "US only", "must be based in the UK", "EU residents"), or explicitly requires
-  on-site or hybrid work outside Nigeria. Quote that text in nigeria_reason.
+  fully on-site work (anywhere, Lagos included), or hybrid work outside Lagos. Hybrid in
+  Lagos is fine. Quote that text in nigeria_reason.
   "yes" when the posting says worldwide, anywhere, any country, Africa or EMEA, gives a country
   list that includes Nigeria, or only asks for working hours or time zones that include UTC+1
   (e.g. "EU time zones", "CET overlap", "GMT-8 to GMT+2"). A time-zone rule is not a residence rule.
@@ -134,6 +135,7 @@ def _job_data(job_id: str, job: Job) -> dict:
         "company": job.company,
         "title": job.title,
         "location": job.location,
+        "workplace": job.workplace or "not stated",
         "allowed_countries": country_note,
         "employment_type": job.employment_type,
         "posting": _clip(job.description),

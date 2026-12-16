@@ -139,6 +139,18 @@ def remote_restricted(job: Job) -> str | None:
     return None
 
 
+_IN_LAGOS = re.compile(r"\blagos\b", re.I)
+
+
+def workplace_not_allowed(job: Job) -> str | None:
+    """When the source states the arrangement: on-site is out, hybrid only in Lagos."""
+    if job.workplace == "onsite":
+        return "on-site only"
+    if job.workplace == "hybrid" and not _IN_LAGOS.search(job.location):
+        return "hybrid outside Lagos"
+    return None
+
+
 def body_restricted(job: Job) -> str | None:
     if m := _BODY_RESTRICTED.search(job.description):
         return f"says '{m.group(0)}'"
@@ -185,6 +197,7 @@ def category(job: Job) -> str:
 RULES: list[Callable[[Job], str | None]] = [
     country_list_excludes_home,
     remote_restricted,
+    workplace_not_allowed,
     body_restricted,
     not_tech_role,
     off_stack,

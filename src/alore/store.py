@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS ai_checks (
     model       TEXT NOT NULL,
     verdict     TEXT NOT NULL       -- the Verdict as JSON
 );
+CREATE TABLE IF NOT EXISTS news_seen (
+    url         TEXT PRIMARY KEY,   -- a news article already read by the funding watch
+    seen_at     TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS alerts (
     key         TEXT PRIMARY KEY REFERENCES jobs(key),
     sent_at     TEXT NOT NULL
@@ -138,3 +142,16 @@ class Store:
             "SELECT data FROM jobs WHERE key = ? OR json_extract(data, '$.url') = ? LIMIT 1", (ref, ref),
         ).fetchone()
         return Job.model_validate_json(row[0]) if row else None
+
+    def unseen_urls(self, urls: list[str]) -> set[str]:
+        seen = set()
+        for url in urls:
+            if self.conn.execute("SELECT 1 FROM news_seen WHERE url = ?", (url,)).fetchone():
+                seen.add(url)
+        return set(urls) - seen
+
+    def mark_seen(self, urls: list[str]) -> None:
+        now = datetime.now(UTC).isoformat()
+        with self.conn:
+            self.conn.executemany("INSERT OR IGNORE INTO news_seen (url, seen_at) VALUES (?, ?)",
+                                  [(u, now) for u in urls])
