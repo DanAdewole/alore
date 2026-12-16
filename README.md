@@ -74,6 +74,9 @@ chat id, add it to `.env`, then run `telegram-setup` again for a test message.
 - **No made-up experience.** Every CV line comes from `profile/profile.yaml`: the AI only
   chooses and orders bullets by id. Cover letters are AI-written, so they are checked
   (no unknown numbers, no "N years" claims) and must be read before sending.
+- **Apply-by-email drafts.** When a posting says "email us", the alert includes a To address
+  (it must appear in the posting), a subject and a body to copy. The signature is added from
+  the profile; anything the profile lacks is left as an [ADD: ...] gap, never invented.
 - **Cheap first.** Free rule filters run before any AI call; the AI provider is swappable.
 - **Prove a source before building on it.** Each source is tested for real, eligible leads.
 - **Personal data stays local.** `profile/profile.yaml`, `output/` and `.env` are ignored by git.

@@ -69,6 +69,12 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- Email drafts (2026-12-16): when a posting asks for applications by email, the tailoring
+  call also drafts the email (same AI call, no extra cost). Checked: the address must be in
+  the posting; same number and "N years" checks as cover letters; [ADD: ...] gaps for things
+  the profile lacks. Greeting and signature are added by code (no contact details sent to
+  the AI). Free models change: ERNIE's free tier was withdrawn on 2026-12-16 and removed
+  from AI_MODELS; GLM 5.3 (free, OpenRouter) is a candidate to evaluate.
 - Hosting (2026-12-16): GitHub Actions, private repo, twice a day (07:00 and 17:00 UTC).
   Secrets in repo secrets; profile as PROFILE_YAML_B64; the database is a file on the
   private pre-release "alore-state" (outside git; restore step has no fallback, so a lost

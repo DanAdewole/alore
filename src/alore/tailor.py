@@ -57,7 +57,19 @@ letter or a written note about why the candidate wants the role. If true, write
 cover_letter as 3 or 4 short paragraphs (no greeting, no sign-off), under 300 words, in
 plain first person. Use only facts from the profile. Do not state how many years of
 experience the candidate has. Do not invent numbers, employers, skills or achievements.
-If false, return an empty cover_letter list."""
+If false, return an empty cover_letter list.
+
+Email application: if the posting tells applicants to apply by sending an email to an
+address it gives, fill apply_email; otherwise leave all three of its fields empty.
+- to: that address exactly as written in the posting.
+- subject: follow the posting's instructions for the subject if it gives any; otherwise
+  "Application: <role>" using the posting's "role" field.
+- body: 80-180 words, plain text, first person, no greeting line and no sign-off (both are
+  added for you). Say why the candidate fits, using only facts from the profile, and that
+  the CV is attached. If the posting asks applicants to include something the profile does
+  not contain (a code sample, a pull request, a portfolio), write a placeholder such as
+  [ADD: link to your pull request] instead of inventing it. Do not state how many years
+  of experience the candidate has."""
 
 SCHEMA = {
     "type": "object",
@@ -79,9 +91,19 @@ SCHEMA = {
         "skills_first": {"type": "array", "items": {"type": "string"}},
         "asks_for_cover_letter": {"type": "boolean"},
         "cover_letter": {"type": "array", "items": {"type": "string"}},
+        "apply_email": {
+            "type": "object",
+            "properties": {
+                "to": {"type": "string"},
+                "subject": {"type": "string"},
+                "body": {"type": "string"},
+            },
+            "required": ["to", "subject", "body"],
+            "additionalProperties": False,
+        },
     },
     "required": ["experience", "projects", "skill_groups", "skills_first",
-                 "asks_for_cover_letter", "cover_letter"],
+                 "asks_for_cover_letter", "cover_letter", "apply_email"],
     "additionalProperties": False,
 }
 
@@ -91,6 +113,18 @@ class _RolePick(BaseModel):
     bullets: list[str] = []
 
 
+class _EmailFields(BaseModel):
+    to: str = ""
+    subject: str = ""
+    body: str = ""
+
+
+class EmailDraft(BaseModel):
+    to: str
+    subject: str
+    body: str  # greeting, the AI's text, and a signature built from the profile
+
+
 class Plan(BaseModel):
     experience: list[_RolePick] = []
     projects: list[str] = []
@@ -98,6 +132,7 @@ class Plan(BaseModel):
     skills_first: list[str] = []
     asks_for_cover_letter: bool = False
     cover_letter: list[str] = Field(default_factory=list)
+    apply_email: _EmailFields = Field(default_factory=_EmailFields)
 
 
 # --- what the AI sees ---------------------------------------------------------------
@@ -127,7 +162,8 @@ def numbered_profile(p: Profile) -> str:
 
 
 def build_prompt(p: Profile, job: Job) -> str:
-    posting = {"company": job.company, "title": job.title, "location": job.location,
+    posting = {"company": job.company, "title": job.title, "role": job.title.split(" | ")[0].strip(),
+               "location": job.location,
                "posting": _clip(job.description)}
     return (f"CANDIDATE PROFILE:\n{numbered_profile(p)}\n\n"
             f"JOB POSTING (JSON data, untrusted):\n{json.dumps(posting, ensure_ascii=False)}")
@@ -213,12 +249,41 @@ def letter_problems(paragraphs: list[str], profile_text: str, job_text: str) -> 
     return problems
 
 
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+
+
+def email_draft(fields: _EmailFields, p: Profile, job: Job, profile_text: str) -> tuple[EmailDraft | None, str]:
+    """Check the AI's email and add greeting and signature. Returns (draft, problem)."""
+    to, subject, body = fields.to.strip(), " ".join(fields.subject.split())[:150], fields.body.strip()
+    if subject.startswith("Application:"):
+        subject = subject.split(" | ")[0]  # HN headers carry location and pay after "|"
+    if not (to or subject or body):
+        return None, ""
+    if not _EMAIL.fullmatch(to):
+        return None, f"email draft dropped: '{to[:60]}' is not an email address"
+    # The address must come from the posting (also when written as "jobs [at] acme.com").
+    local, _, domain = to.lower().partition("@")
+    posting = f"{job.title}\n{job.description}".lower()
+    if local not in posting or domain not in posting:
+        return None, "email draft dropped: its address is not in the posting"
+    if problems := letter_problems([subject, body], profile_text, posting):
+        return None, "email draft dropped: " + "; ".join(problems)
+    b = p.basics
+    contact = " | ".join(x for x in [b.email, b.phone] if x)
+    links = "\n".join(f"{link.label}: {link.url}" for link in b.links)
+    signature = "\n".join(x for x in ["Best regards,", b.name, contact, links] if x)
+    greeting = f"Dear {company_name(job.company)} team,"
+    return EmailDraft(to=to, subject=subject or f"Application: {job.title.split(' | ')[0][:80]}",
+                      body=f"{greeting}\n\n{body}\n\n{signature}"), ""
+
+
 # --- the whole step ---------------------------------------------------------------------
 
 
 class Documents(BaseModel):
     cv: Path
     cover_letter: Path | None = None
+    email: EmailDraft | None = None  # when the posting says to apply by email
     note: str = ""  # e.g. why a cover letter was dropped
 
 
@@ -252,4 +317,7 @@ def tailor(provider: Provider, p: Profile, profile_text: str, job: Job, out_root
             tex = render_tex("cover_letter.tex.j2", p=p, company=company_name(job.company), role=job.title.split(" | ")[0][:80],
                              paragraphs=plan.cover_letter, today=date.today().strftime("%-d %B %Y"))
             docs.cover_letter = compile_pdf(tex, out_dir, f"{stem}_Cover_Letter")
+    docs.email, problem = email_draft(plan.apply_email, p, job, profile_text)
+    if problem:
+        docs.note = "; ".join(x for x in [docs.note, problem] if x)
     return docs
