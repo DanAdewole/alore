@@ -15,7 +15,7 @@ tailored CV and cover letter and sends an alert. It never applies on its own.
 | 3 | Filtering and scoring: rule filters, then an AI check (Nigeria-eligible, pay, red flags, match) | Done |
 | 4 | Telegram alerts | Done |
 | 5 | Tailored CV and cover letter per job | Done |
-| 6 | "Fix my AI-built code" gig hunter (Reddit, HN, Bluesky) | |
+| 6 | "Fix my AI-built code" gig hunter | Skipped: no usable source ([tests](docs/sources.md)) |
 | 7 | Funding watchlist | |
 
 ## Setup

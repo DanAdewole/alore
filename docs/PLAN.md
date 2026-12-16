@@ -36,6 +36,9 @@ Jobs:
 - Hacker News "Who is Hiring" monthly thread (free API)
 - YC Work at a Startup, Remotive, RemoteOK, We Work Remotely, Himalayas (API or RSS)
 - Funding news feeds (TechCrunch, EU-Startups, Tech.eu) to build a company watchlist (step 7)
+- Nigerian company boards (step 7): Nigerian tech companies' public hiring-system feeds
+  (Greenhouse, Lever, Ashby, Workable). Local job boards only if they offer an official
+  feed and their terms allow it.
 
 AI-code rescue gigs:
 - Free and automatable: Reddit (official API; r/forhire, r/hiring, r/vibecoding, r/cursor,
@@ -66,6 +69,10 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- **Decided (2026-12-16): step 6 skipped.** No free, allowed source yields "fix my
+  AI-built code" gigs (details in docs/sources.md). Next: the scheduler, then step 7.
+- **Decided (2026-12-16):** Nigeria-based jobs count too: remote, or hybrid in Lagos.
+  Fully on-site roles stay out. Nigerian company boards are added to step 7.
 - Step 5 done (2026-12-16): each alert gets a tailored CV, and a cover letter when the
   posting asks for one, as replies under it (`src/alore/tailor.py`). The AI answers only
   with ids (which bullets per role, which projects, skill-group order), so CV text is
