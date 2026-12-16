@@ -1,11 +1,13 @@
 """Command line entry point: `uv run alore <command>`."""
 
 import argparse
+import html
 import os
 import re
 import time
 import sys
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from alore import rules
@@ -176,6 +178,21 @@ def _attach(telegram: Telegram, writer: _Writer, job: Job, reply_to: int | None)
         print(f"  documents failed for {_safe(job.company, 40)}: {type(exc).__name__}: {_safe(str(exc), 200)}")
 
 
+def _notify_failure(reason: str) -> None:
+    """Tell the owner on Telegram that a run failed, so a silent breakage gets noticed."""
+    try:
+        telegram = make_telegram()
+    except RuntimeError:
+        return
+    try:
+        if telegram.chat_id:
+            telegram.send(f"⚠️ Alore run failed: {html.escape(_safe(reason, 500), quote=False)}")
+    except TelegramError as exc:
+        print(f"Could not report the failure on Telegram: {_safe(str(exc), 200)}")
+    finally:
+        telegram.close()
+
+
 def _send_alerts(store: Store) -> int:
     """Send the best unsent matches to Telegram. Returns how many were sent."""
     waiting = store.to_alert(_env_int("ALERT_MIN_MATCH", 6))
@@ -217,6 +234,7 @@ def _send_alerts(store: Store) -> int:
 
 
 def _collect(args: argparse.Namespace) -> int:
+    print(f"=== alore collect, {datetime.now().astimezone():%Y-%m-%d %H:%M %Z} ===")
     chosen = {n: c for n, c in COLLECTORS.items() if not args.source or n in args.source}
     with make_client() as client:
         jobs, errors = collect_all(client, chosen)
@@ -237,7 +255,10 @@ def _collect(args: argparse.Namespace) -> int:
             _send_alerts(store)
     finally:
         store.close()
-    return 1 if len(errors) == len(chosen) else 0
+    if chosen and len(errors) == len(chosen):
+        _notify_failure("every source failed: " + "; ".join(f"{n}: {e}" for n, e in errors.items()))
+        return 1
+    return 0
 
 
 def _recheck(args: argparse.Namespace) -> int:
