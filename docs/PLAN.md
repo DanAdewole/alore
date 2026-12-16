@@ -69,6 +69,19 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- Step 7 done (2026-12-16), except Workable boards:
+  - 7a: `boards` collector reads Greenhouse, Lever and Ashby boards listed in
+    config/watchlist.yaml (Moniepoint, LemFi, Andela so far). Only boards confirmed by hand:
+    name guesses hit lookalikes ("grey" = GREY ad agency, "sabi" = a US hardware startup).
+    New rule: when a source states the workplace, on-site is out and hybrid only in Lagos.
+    Nigerian fintech boards are mostly field/sales roles; engineering roles are rare.
+  - 7b: funding watch (`src/alore/funding.py`) reads TechCabal, Disrupt Africa and
+    TechCrunch venture RSS; one small-model call picks real company rounds (not VC funds);
+    possible boards are looked up on Greenhouse/Lever/Ashby and sent as a Telegram digest
+    with the `alore watch add` command. The owner confirms; nothing is added automatically.
+  - Pending: Workable boards (Renmoney, FairMoney, Kuda). Workable throttled us after
+    name-guessing probes (many 404s); retry fetching real data before writing that parser,
+    and never guess names on Workable.
 - Scheduler (laptop) done (2026-12-16): `scripts/schedule_mac.sh install` runs
   `alore collect` at 08:00 and 18:00 via launchd; a run where every source fails is
   reported on Telegram. GitHub Actions comes later (needs the profile and the database
