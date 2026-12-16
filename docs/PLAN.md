@@ -66,6 +66,10 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- Step 4 done (2026-12-16): Telegram alerts via the official Bot API (@alore_watch_bot).
+  `collect` ends by sending the best unsent matches (match >= ALERT_MIN_MATCH, default 6;
+  at most ALERT_MAX, default 10, per run; never jobs marked "no" for Nigeria). A job is
+  marked sent only after Telegram accepts it, so nothing is sent twice.
 - Step 3 done (2026-12-16). On the 53 stored jobs that passed the rules, the AI check
   dropped 1 (US citizenship and clearance required) and ranked the rest: 39 jobs and
   13 AI-training gigs. Gemini answered 23, then ran out and Nemotron (free, OpenRouter)
