@@ -1,0 +1,32 @@
+% Cover letter. The paragraphs are AI-written and checked; every value is LaTeX-escaped.
+\documentclass[11pt,a4paper]{extarticle}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+
+\begin{document}
+
+{\Large\bfseries \VAR{p.basics.name | tex}}\par
+\vspace{-4pt}
+\VAR{p.basics.email | tex}\BLOCK{if p.basics.phone} \textbar\ \VAR{p.basics.phone | tex}\BLOCK{endif}\BLOCK{if p.basics.location} \textbar\ \VAR{p.basics.location | tex}\BLOCK{endif}\par
+
+\vspace{6pt}
+\VAR{today | tex}
+
+\textbf{Re: \VAR{role | tex}}
+
+Dear Hiring Team at \VAR{company | tex},
+
+\BLOCK{for para in paragraphs}
+\VAR{para | trim | tex}
+
+\BLOCK{endfor}
+Sincerely,\\
+\VAR{p.basics.name | tex}
+
+\end{document}

@@ -14,7 +14,7 @@ tailored CV and cover letter and sends an alert. It never applies on its own.
 | 2 | Collectors: HN "Who is hiring", Himalayas ([source tests](docs/sources.md)) | Done |
 | 3 | Filtering and scoring: rule filters, then an AI check (Nigeria-eligible, pay, red flags, match) | Done |
 | 4 | Telegram alerts | Done |
-| 5 | Tailored CV and cover letter per job | |
+| 5 | Tailored CV and cover letter per job | Done |
 | 6 | "Fix my AI-built code" gig hunter (Reddit, HN, Bluesky) | |
 | 7 | Funding watchlist | |
 
@@ -32,7 +32,8 @@ cp profile/profile.example.yaml profile/profile.yaml   # then fill in your detai
 uv run alore render          # builds output/cv.pdf from profile/profile.yaml
 uv run alore collect         # fetch new jobs, filter, AI-check, send Telegram alerts
 uv run alore shortlist       # every checked job, best match first
-uv run alore alert           # send matches not yet alerted
+uv run alore alert           # send matches not yet alerted (each with its tailored CV)
+uv run alore tailor <url>    # tailored CV (+ cover letter if asked) for one job; --send to Telegram
 uv run pytest
 ```
 
@@ -45,6 +46,8 @@ TELEGRAM_BOT_TOKEN=...       # from @BotFather
 TELEGRAM_CHAT_ID=...         # from `uv run alore telegram-setup`
 ALERT_MIN_MATCH=6            # optional: lowest match score (0-10) that gets an alert
 ALERT_MAX=10                 # optional: most alerts per run
+WRITE_MODELS=...             # optional: models for tailoring (default: AI_MODELS)
+ATTACH_CV=yes                # optional: "no" sends alerts without CVs
 ```
 
 Telegram setup: in Telegram, message @BotFather, send `/newbot`, and put the token it gives
@@ -53,7 +56,9 @@ chat id, add it to `.env`, then run `telegram-setup` again for a test message.
 
 ## Rules of the project
 
-- **No made-up experience.** Every CV line comes from `profile/profile.yaml`.
+- **No made-up experience.** Every CV line comes from `profile/profile.yaml`: the AI only
+  chooses and orders bullets by id. Cover letters are AI-written, so they are checked
+  (no unknown numbers, no "N years" claims) and must be read before sending.
 - **Cheap first.** Free rule filters run before any AI call; the AI provider is swappable.
 - **Prove a source before building on it.** Each source is tested for real, eligible leads.
 - **Personal data stays local.** `profile/profile.yaml`, `output/` and `.env` are ignored by git.

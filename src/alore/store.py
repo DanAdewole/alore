@@ -131,3 +131,10 @@ class Store:
                 "INSERT OR IGNORE INTO alerts (key, sent_at) VALUES (?, ?)",
                 (job.key, datetime.now(UTC).isoformat()),
             )
+
+    def find(self, ref: str) -> Job | None:
+        """A stored job by its key (e.g. hn:123) or its posting URL."""
+        row = self.conn.execute(
+            "SELECT data FROM jobs WHERE key = ? OR json_extract(data, '$.url') = ? LIMIT 1", (ref, ref),
+        ).fetchone()
+        return Job.model_validate_json(row[0]) if row else None

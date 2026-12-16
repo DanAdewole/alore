@@ -16,6 +16,7 @@ Keys are read from the environment and sent in headers, never in URLs.
 import copy
 import json
 import os
+import sys
 import time
 
 import httpx
@@ -184,21 +185,35 @@ class OpenAICompatible:
 
 
 class Fallback:
-    """Try each provider in order; the first that answers wins. `model` names who answered."""
+    """Try each provider in order; the first that answers wins. `model` names who answered.
+
+    A provider that fails is skipped for the rest of the run (an overloaded or exhausted
+    model usually stays that way, and each try can cost a minute of retries). If every
+    provider has failed, all are tried again.
+    """
 
     def __init__(self, providers: list):
         if not providers:
             raise ValueError("no providers")
         self.providers = providers
         self.model = providers[0].model
+        self.failed: set[int] = set()
 
     def complete_json(self, system: str, user: str, schema: dict) -> str:
+        if len(self.failed) == len(self.providers):
+            self.failed.clear()
         failures = []
-        for provider in self.providers:
+        for i, provider in enumerate(self.providers):
+            if i in self.failed:
+                continue
+            start = time.monotonic()
             try:
                 answer = provider.complete_json(system, user, schema)
             except Exception as exc:  # down, overloaded, out of quota: try the next one
+                self.failed.add(i)
                 failures.append(f"{provider.model}: {type(exc).__name__}: {exc}"[:300])
+                print(f"  ({provider.model} failed after {time.monotonic() - start:.0f}s: "
+                      f"{type(exc).__name__}; using the next model for the rest of this run)", file=sys.stderr)
                 continue
             self.model = provider.model
             return answer
@@ -230,6 +245,8 @@ def make_provider(spec: str):
     raise RuntimeError(f"unknown AI provider '{kind}' in '{spec}'")
 
 
-def make_providers() -> Fallback:
-    specs = [s for s in os.environ.get("AI_MODELS", DEFAULT_MODELS).split(",") if s.strip()]
+def make_providers(setting: str = "AI_MODELS") -> Fallback:
+    """The chain named by an .env setting. WRITE_MODELS (for writing) falls back to AI_MODELS."""
+    value = os.environ.get(setting) or os.environ.get("AI_MODELS") or DEFAULT_MODELS
+    specs = [s for s in value.split(",") if s.strip()]
     return Fallback([make_provider(s) for s in specs])

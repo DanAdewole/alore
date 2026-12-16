@@ -6,9 +6,11 @@ Job text is untrusted: every field is HTML-escaped and only http(s) links become
 """
 
 import html
+import json
 import logging
 import os
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -21,6 +23,7 @@ from alore.screen import Verdict
 API = "https://api.telegram.org/bot{token}/{method}"
 TIMEOUT_SECONDS = 20
 MAX_RETRY_WAIT = 60  # longest "retry_after" we accept before giving up
+CONNECT_RETRY_WAITS = (3, 10, 30)  # only for failures to connect: nothing was sent yet
 PAUSE_SECONDS = 1.1  # Telegram allows about one message a second to one chat
 MESSAGE_LIMIT = 4096
 
@@ -44,7 +47,9 @@ class _Reply(BaseModel):
 
 
 class Telegram:
-    def __init__(self, token: str, chat_id: str = "", client: httpx.Client | None = None):
+    def __init__(self, token: str, chat_id: str = "", client: httpx.Client | None = None,
+                 connect_retry_waits: tuple[float, ...] = CONNECT_RETRY_WAITS):
+        self.connect_retry_waits = connect_retry_waits
         self.token = token
         self.chat_id = chat_id
         self.client = client or httpx.Client(timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT})
@@ -55,11 +60,24 @@ class Telegram:
     def _clean(self, text: str) -> str:
         return text.replace(self.token, "<token>") if self.token else text
 
-    def call(self, method: str, body: dict) -> Any:
+    def _post(self, url: str, body: dict, files: dict | None) -> httpx.Response:
+        """POST, retrying only when the connection was never made (so nothing is sent twice)."""
+        for wait in (*self.connect_retry_waits, None):
+            try:
+                if files:  # file uploads go as a form, not JSON
+                    return self.client.post(url, data=body, files=files)
+                return self.client.post(url, json=body)
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                if wait is None:
+                    raise
+                time.sleep(wait)
+        raise AssertionError("unreachable")
+
+    def call(self, method: str, body: dict, files: dict | None = None) -> Any:
         url = API.format(token=self.token, method=method)
         for attempt in range(2):
             try:
-                resp = self.client.post(url, json=body)
+                resp = self._post(url, body, files)
                 reply = _Reply.model_validate_json(resp.content)
             except httpx.HTTPError as exc:
                 raise TelegramError(f"{method} failed: {type(exc).__name__}: {self._clean(str(exc))}") from None
@@ -74,13 +92,22 @@ class Telegram:
             break
         raise TelegramError(f"{method} failed: HTTP {resp.status_code}: {self._clean(reply.description)[:300]}")
 
-    def send(self, text: str) -> None:
-        self.call("sendMessage", {
+    def send(self, text: str) -> int | None:
+        """Send a message; returns its id (to reply to it later)."""
+        result = self.call("sendMessage", {
             "chat_id": self.chat_id,
             "text": text[:MESSAGE_LIMIT],
             "parse_mode": "HTML",
             "link_preview_options": {"is_disabled": True},
         })
+        return result.get("message_id") if isinstance(result, dict) else None
+
+    def send_document(self, path: Path, caption: str = "", reply_to: int | None = None) -> None:
+        body = {"chat_id": self.chat_id, "caption": caption[:1000]}
+        if reply_to:
+            body["reply_parameters"] = json.dumps({"message_id": reply_to, "allow_sending_without_reply": True})
+        data = path.read_bytes()  # bytes, not a file handle, so a retry resends the whole file
+        self.call("sendDocument", body, files={"document": (path.name, data, "application/pdf")})
 
     def recent_chats(self) -> dict[str, str]:
         """Chats that recently messaged the bot: {chat_id: name}. Used once, during setup."""
@@ -133,3 +160,8 @@ def format_alert(job: Job, category: str, verdict: Verdict) -> str:
         links.append(_link("Apply", job.apply_url))
     lines.append(" · ".join(links))
     return "\n".join(lines)
+
+
+def format_documents_header(job: Job) -> str:
+    """Heads the documents sent on request (`alore tailor --send`)."""
+    return f"<b>Documents for:</b> {_e(job.title, 150)}\n{_e(job.company, 80)} · {_link('Posting', job.url)}"

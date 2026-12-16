@@ -66,6 +66,13 @@ AI-code rescue gigs:
   Labs...) are kept but flagged as their own category, listed separately.
 - Profile: `profile/profile.yaml` written from the owner's five CV versions (git-ignored).
   Awards and activities were added to the schema.
+- Step 5 done (2026-12-16): each alert gets a tailored CV, and a cover letter when the
+  posting asks for one, as replies under it (`src/alore/tailor.py`). The AI answers only
+  with ids (which bullets per role, which projects, skill-group order), so CV text is
+  always the profile's own; skill groups are reordered, never dropped. The CV is trimmed
+  until it fits 2 pages. Letters are checked (every number must be in the profile or
+  posting; no "N years" claims) and dropped if they fail. Free models take about 90s per
+  CV; a model that fails is skipped for the rest of a run.
 - Step 4 done (2026-12-16): Telegram alerts via the official Bot API (@alore_watch_bot).
   `collect` ends by sending the best unsent matches (match >= ALERT_MIN_MATCH, default 6;
   at most ALERT_MAX, default 10, per run; never jobs marked "no" for Nigeria). A job is
