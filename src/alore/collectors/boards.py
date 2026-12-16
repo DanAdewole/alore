@@ -1,4 +1,4 @@
-"""Company hiring boards on Greenhouse, Lever and Ashby, via their official public job APIs.
+"""Company hiring boards on Greenhouse, Lever, Ashby and Workable, via their official public job APIs.
 
 Which companies to check comes from config/watchlist.yaml. Each board is one request.
 Only postings from the last MAX_AGE_DAYS are kept; older ones would fail the rules anyway.
@@ -7,13 +7,13 @@ Only postings from the last MAX_AGE_DAYS are kept; older ones would fail the rul
 import html
 import logging
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time as dtime, timedelta
 from pathlib import Path
 from typing import Literal
 
 import httpx
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from alore.config import ROOT
 from alore.jobs import Job
@@ -30,13 +30,15 @@ URLS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true",
     "lever": "https://api.lever.co/v0/postings/{slug}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true",
+    # Only for confirmed account names: Workable throttles clients that request unknown ones.
+    "workable": "https://apply.workable.com/api/v1/widget/accounts/{slug}?details=true",
 }
 
 
 class Company(BaseModel):
     model_config = ConfigDict(extra="forbid")
     company: str
-    ats: Literal["greenhouse", "lever", "ashby"]
+    ats: Literal["greenhouse", "lever", "ashby", "workable"]
     slug: str
     why: str = ""
 
@@ -81,7 +83,11 @@ class _GhJob(BaseModel):
 def _greenhouse(c: Company, data: dict) -> list[Job]:
     out = []
     for raw in data.get("jobs", []):
-        j = _GhJob.model_validate(raw)
+        try:
+            j = _GhJob.model_validate(raw)
+        except ValidationError as exc:  # one malformed posting must not hide the rest
+            log.warning("%s/%s: skipped a malformed posting: %s", c.ats, c.slug, exc.errors()[0]["msg"])
+            continue
         location = j.location.name
         out.append(_job(
             c, str(j.id), url=j.absolute_url, title=j.title,
@@ -124,7 +130,11 @@ class _LeverJob(BaseModel):
 def _lever(c: Company, data: list) -> list[Job]:
     out = []
     for raw in data:
-        j = _LeverJob.model_validate(raw)
+        try:
+            j = _LeverJob.model_validate(raw)
+        except ValidationError as exc:  # one malformed posting must not hide the rest
+            log.warning("%s/%s: skipped a malformed posting: %s", c.ats, c.slug, exc.errors()[0]["msg"])
+            continue
         sections = [j.descriptionPlain] + [f"{x.text}\n{html_to_text(x.content)}" for x in j.lists] + [j.additionalPlain]
         locations = j.categories.allLocations or [j.categories.location]
         out.append(_job(
@@ -164,7 +174,11 @@ def _ashby(c: Company, data: dict) -> list[Job]:
     for raw in data.get("jobs", []):
         if raw.get("isListed") is False:
             continue
-        j = _AshbyJob.model_validate(raw)
+        try:
+            j = _AshbyJob.model_validate(raw)
+        except ValidationError as exc:  # one malformed posting must not hide the rest
+            log.warning("%s/%s: skipped a malformed posting: %s", c.ats, c.slug, exc.errors()[0]["msg"])
+            continue
         extra = [str(x.get("location", "")) for x in j.secondaryLocations if isinstance(x, dict)]
         pay = j.compensation.compensationTierSummary if j.compensation else None
         description = j.descriptionPlain + (f"\n\nCompensation: {pay}" if pay else "")
@@ -178,7 +192,63 @@ def _ashby(c: Company, data: dict) -> list[Job]:
     return out
 
 
-PARSERS = {"greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby}
+# --- Workable ---------------------------------------------------------------------------
+
+
+class _Lenient(BaseModel):
+    """Workable sends null for text it doesn't have; treat that as empty text."""
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _none_is_empty(cls, value, info):
+        if value is None and cls.model_fields[info.field_name].annotation is str:
+            return ""
+        return value
+
+
+class _WkLocation(_Lenient):
+    city: str = ""
+    region: str = ""
+    country: str = ""
+    hidden: bool = False
+
+
+class _WkJob(_Lenient):
+    shortcode: str
+    title: str
+    url: str
+    application_url: str = ""
+    published_on: date
+    employment_type: str = ""
+    telecommuting: bool = False
+    city: str = ""
+    country: str = ""
+    locations: list[_WkLocation] = []
+    description: str = ""  # HTML
+
+
+def _workable(c: Company, data: dict) -> list[Job]:
+    out = []
+    for raw in data.get("jobs", []):
+        try:
+            j = _WkJob.model_validate(raw)
+        except ValidationError as exc:  # one malformed posting must not hide the rest
+            log.warning("%s/%s: skipped a malformed posting: %s", c.ats, c.slug, exc.errors()[0]["msg"])
+            continue
+        places = [", ".join(x for x in (loc.city, loc.country) if x) for loc in j.locations if not loc.hidden]
+        location = "; ".join(p for p in places if p) or ", ".join(x for x in (j.city, j.country) if x)
+        out.append(_job(
+            c, j.shortcode, url=j.url, apply_url=j.application_url, title=j.title,
+            description=html_to_text(j.description),
+            posted_at=datetime.combine(j.published_on, dtime(0, 0), UTC), location=location,
+            employment_type=j.employment_type,
+            # Workable only says whether a job is remote; "not remote" may still be hybrid.
+            workplace="remote" if j.telecommuting else "",
+        ))
+    return out
+
+
+PARSERS = {"greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby, "workable": _workable}
 
 
 def collect(client: httpx.Client, companies: list[Company] | None = None,

@@ -109,7 +109,7 @@ def test_watch_add_appends_a_valid_entry(tmp_path, monkeypatch):
     assert [(c.ats, c.slug, c.company) for c in boards.load_watchlist(path)][-1] == \
         ("ashby", "bokra", 'Bokra: "Islamic" fintech')
     assert path.read_text().startswith("# my notes")  # comments kept
-    assert add("workable", "x", "X") == 1 and add("ashby", "../etc", "X") == 1
+    assert add("indeed", "x", "X") == 1 and add("ashby", "../etc", "X") == 1
     assert add("ashby", "bokra", "Bokra") == 0 and len(boards.load_watchlist(path)) == 2  # no duplicate
 
 

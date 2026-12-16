@@ -55,7 +55,7 @@ through a listing the owner posts (Contra, Upwork, Fiverr, Codementor) or the HN
 | Moniepoint (Greenhouse) | 77 jobs, 57 in Nigeria; 0 engineering (branch, sales, admin) | Watched |
 | LemFi (Ashby) | 30 jobs; engineering roles are London hybrid | Watched |
 | Andela (Ashby) | 1 job | Watched |
-| Renmoney, FairMoney, Kuda (Workable) | 107 / 44 / 2 jobs; Renmoney has Lagos Java dev and SRE roles | Pending: Workable throttled us |
+| Renmoney, FairMoney, Kuda (Workable) | 107 / 44 / 2 jobs; Renmoney has a Lagos SRE role (Dec 2026) | Watched |
 | Name guesses | "grey" (Greenhouse) is GREY ad agency; "sabi" (Ashby) is a US hardware startup | Never auto-add a board |
 | TechCabal RSS, Disrupt Africa RSS | 10 items each, African startup rounds | Used for the funding watch |
 | TechCrunch venture RSS | 20 items; many are VC funds, filtered by the AI | Used for the funding watch |

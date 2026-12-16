@@ -291,8 +291,8 @@ _SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,80}")
 
 def _watch_add(args: argparse.Namespace) -> int:
     """Add a confirmed hiring board to config/watchlist.yaml."""
-    if args.ats not in ("greenhouse", "lever", "ashby") or not _SLUG.fullmatch(args.slug):
-        print("Usage: alore watch add <greenhouse|lever|ashby> <slug> <company name>")
+    if args.ats not in ("greenhouse", "lever", "ashby", "workable") or not _SLUG.fullmatch(args.slug):
+        print("Usage: alore watch add <greenhouse|lever|ashby|workable> <slug> <company name>")
         return 1
     if any(c.ats == args.ats and c.slug == args.slug for c in load_watchlist()):
         print("Already watched.")
@@ -503,7 +503,7 @@ def main() -> int:
     watch = sub.add_parser("watch", help="Manage the company watchlist")
     watch_sub = watch.add_subparsers(dest="watch_command", required=True)
     add = watch_sub.add_parser("add", help="Watch a company's hiring board")
-    add.add_argument("ats", help="greenhouse, lever or ashby")
+    add.add_argument("ats", help="greenhouse, lever, ashby or workable")
     add.add_argument("slug", help="The board's name in its URL, e.g. moniepoint")
     add.add_argument("company", help="The company's name")
     add.set_defaults(func=_watch_add)

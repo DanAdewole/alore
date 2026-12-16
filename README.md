@@ -16,7 +16,7 @@ tailored CV and cover letter and sends an alert. It never applies on its own.
 | 4 | Telegram alerts | Done |
 | 5 | Tailored CV and cover letter per job | Done |
 | 6 | "Fix my AI-built code" gig hunter | Skipped: no usable source ([tests](docs/sources.md)) |
-| 7 | Company boards watchlist + funding watch | Done (Workable boards pending) |
+| 7 | Company boards watchlist + funding watch | Done |
 
 ## Setup
 

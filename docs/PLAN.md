@@ -82,7 +82,7 @@ AI-code rescue gigs:
   SHA-256; actions pinned by commit. Laptop launchd schedule removed (one runner only).
   Free private-repo quota is 2,000 minutes a month; a run with 10 CVs on free models takes
   about 20-25 minutes, so two runs a day is close to the limit: lower ALERT_MAX if needed.
-- Step 7 done (2026-12-16), except Workable boards:
+- Step 7 done (2026-12-16):
   - 7a: `boards` collector reads Greenhouse, Lever and Ashby boards listed in
     config/watchlist.yaml (Moniepoint, LemFi, Andela so far). Only boards confirmed by hand:
     name guesses hit lookalikes ("grey" = GREY ad agency, "sabi" = a US hardware startup).
@@ -92,9 +92,10 @@ AI-code rescue gigs:
     TechCrunch venture RSS; one small-model call picks real company rounds (not VC funds);
     possible boards are looked up on Greenhouse/Lever/Ashby and sent as a Telegram digest
     with the `alore watch add` command. The owner confirms; nothing is added automatically.
-  - Pending: Workable boards (Renmoney, FairMoney, Kuda). Workable throttled us after
-    name-guessing probes (many 404s); retry fetching real data before writing that parser,
-    and never guess names on Workable.
+  - Workable boards added later the same day (Renmoney, FairMoney, Kuda; account names
+    checked). Workable sends null for missing text and only flags remote jobs (no hybrid
+    field). A malformed posting is skipped, never the whole board. Never guess names on
+    Workable: unknown names get the client throttled.
 - Scheduler (laptop) done (2026-12-16): `scripts/schedule_mac.sh install` runs
   `alore collect` at 08:00 and 18:00 via launchd; a run where every source fails is
   reported on Telegram. GitHub Actions comes later (needs the profile and the database
