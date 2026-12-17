@@ -71,3 +71,32 @@ def test_a_role_already_alerted_is_not_sent_again(monkeypatch, tmp_path):
     assert store.is_duplicate(repost) and not store.is_duplicate(other)
     assert store.to_alert(6) == []  # the repost does not wait for a later run
     store.close()
+
+
+def test_every_run_ends_with_a_summary_on_telegram(monkeypatch, tmp_path):
+    from datetime import UTC, datetime
+
+    from alore.jobs import Job
+
+    fake = FakeTelegram()
+    monkeypatch.setattr(cli, "make_telegram", lambda: fake)
+    found = Job(source="hn", source_id="1", url="u", title="Backend Engineer", company="Acme",
+                description="Remote, worldwide.", posted_at=datetime.now(UTC))
+    monkeypatch.setattr(cli, "collect_all", lambda client, chosen: ([found], {"boards": "timed out"}))
+    args = argparse.Namespace(source=None, db=str(tmp_path / "t.db"), no_ai=True, no_alert=False,
+                              no_funding=True, show=5)
+
+    assert cli._collect(args) == 0
+    assert len(fake.sent) == 1 and "Alore run done" in fake.sent[0]
+    assert "1 collected (1 new)" in fake.sent[0] and "Sources failed: boards" in fake.sent[0]
+
+
+def test_a_failed_run_sends_only_the_failure_note(monkeypatch, tmp_path):
+    fake = FakeTelegram()
+    monkeypatch.setattr(cli, "make_telegram", lambda: fake)
+    monkeypatch.setattr(cli, "collect_all", lambda client, chosen: ([], {n: "down" for n in chosen}))
+    args = argparse.Namespace(source=None, db=str(tmp_path / "t.db"), no_ai=True, no_alert=False,
+                              no_funding=True, show=5)
+
+    assert cli._collect(args) == 1
+    assert len(fake.sent) == 1 and "Alore run failed" in fake.sent[0]

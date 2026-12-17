@@ -28,6 +28,7 @@ from alore.notify import (
     format_documents_header,
     format_email_draft,
     format_funding,
+    format_run_summary,
     make_telegram,
 )
 from alore.profile import load_profile
@@ -188,15 +189,20 @@ def _attach(telegram: Telegram, writer: _Writer, job: Job, reply_to: int | None)
 
 def _notify_failure(reason: str) -> None:
     """Tell the owner on Telegram that a run failed, so a silent breakage gets noticed."""
+    _telegram_note(f"⚠️ Alore run failed: {html.escape(_safe(reason, 500), quote=False)}")
+
+
+def _telegram_note(text: str) -> None:
+    """Send one short message (already formatted); never let Telegram trouble stop a run."""
     try:
         telegram = make_telegram()
     except RuntimeError:
         return
     try:
         if telegram.chat_id:
-            telegram.send(f"⚠️ Alore run failed: {html.escape(_safe(reason, 500), quote=False)}")
+            telegram.send(text)
     except TelegramError as exc:
-        print(f"Could not report the failure on Telegram: {_safe(str(exc), 200)}")
+        print(f"Could not send the Telegram note: {_safe(str(exc), 200)}")
     finally:
         telegram.close()
 
@@ -348,21 +354,33 @@ def _collect(args: argparse.Namespace) -> int:
         status = f"FAILED ({errors[name]})" if name in errors else f"{counts[name]} jobs"
         print(f"{name:12} {status}")
 
+    all_failed = bool(chosen) and len(errors) == len(chosen)
     store = Store(args.db)
     try:
         new = store.add_new(jobs)
         print(f"\n{len(new)} new")
-        _rules_summary(new, _check_and_save(store, new))
+        results = _check_and_save(store, new)
+        _rules_summary(new, results)
+        checked: set[str] = set()
         if not args.no_ai:
             checked = _ai_check(store)
             _print_shortlist([x for x in store.screened() if x[0].key in checked], args.show)
+        sent = 0
         if not args.no_alert:
-            _send_alerts(store)
+            sent = _send_alerts(store)
         if not args.no_funding:
             _funding_watch(store)
+        if not args.no_alert and not all_failed:  # a failed run gets the failure note instead
+            _telegram_note(format_run_summary(
+                collected=len(jobs), new=len(new), passed=sum(r.passed for r in results.values()),
+                checked=len(checked), sent=sent,
+                ai_left=0 if args.no_ai else len(store.needs_ai_check()),
+                waiting=len(store.to_alert(_env_int("ALERT_MIN_MATCH", 6))),
+                failed_sources=sorted(errors),
+            ))
     finally:
         store.close()
-    if chosen and len(errors) == len(chosen):
+    if all_failed:
         _notify_failure("every source failed: " + "; ".join(f"{n}: {e}" for n, e in errors.items()))
         return 1
     return 0

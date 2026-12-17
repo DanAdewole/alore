@@ -40,7 +40,9 @@ uv run pytest
 ```
 
 Runs automatically on **GitHub Actions** at 09:17 and 18:17 Lagos time
-(`.github/workflows/alore.yml`), so it works when the laptop is off. Settings come from the
+(`.github/workflows/alore.yml`), so it works when the laptop is off. Every run ends with a
+one-line "Alore run done" message on Telegram (a failed run sends "Alore run failed"), so
+no message means GitHub skipped the run. Settings come from the
 repo's encrypted secrets (the `.env` values, plus `PROFILE_YAML_B64`). The database lives on
 the private release `alore-state`, not in git:
 

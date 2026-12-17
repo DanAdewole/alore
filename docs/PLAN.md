@@ -135,7 +135,9 @@ AI-code rescue gigs:
   gave a wrong "no". All OpenRouter free models share one 50/day quota.
 - Scheduled runs (2026-12-17): GitHub started none of the first scheduled runs (16 Dec
   17:00 UTC, 17 Dec 08:17 UTC) though nothing was misconfigured. The workflow was
-  disabled and re-enabled to re-register the schedule.
+  disabled and re-enabled to re-register the schedule. Every run now ends with a one-line
+  Telegram summary (collected, new, passed rules, AI-checked, alerts sent, anything
+  waiting or failed), so a missed run shows up as a missing message.
 - **AI providers checked (2026-12-05):** Gemini (owner's key) and OpenRouter free models
   (20 requests/min, 50/day) are usable. OpenCode Zen has free models, but its docs say they
   only work inside the OpenCode tool (other clients get HTTP 403), so they are not used.
