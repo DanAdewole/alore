@@ -165,3 +165,17 @@ def test_connection_failures_are_retried_but_read_timeouts_are_not():
     with pytest.raises(TelegramError):
         telegram(slow).send("hi")
     assert len(calls) == 1
+
+
+def test_run_summary_is_one_short_message():
+    from alore.notify import format_run_summary
+
+    quiet = format_run_summary(collected=301, new=27, passed=2, checked=2, sent=0)
+    assert "Alore run done" in quiet
+    assert "301 collected (27 new) · 2 passed the rules · 2 AI-checked · 0 alerts sent" in quiet
+    assert quiet.count("\n") == 1  # nothing else to say on a normal run
+
+    busy = format_run_summary(collected=5, new=5, passed=3, checked=1, sent=1,
+                              ai_left=2, waiting=4, failed_sources=["<b>boards</b>"])
+    assert "1 alert sent" in busy and "4 alerts waiting" in busy and "2 jobs left" in busy
+    assert "Sources failed: &lt;b&gt;boards&lt;/b&gt;" in busy  # names escaped for Telegram HTML

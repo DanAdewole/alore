@@ -167,6 +167,25 @@ def format_documents_header(job: Job) -> str:
     return f"<b>Documents for:</b> {_e(job.title, 150)}\n{_e(job.company, 80)} · {_link('Posting', job.url)}"
 
 
+def format_run_summary(
+    collected: int, new: int, passed: int, checked: int, sent: int,
+    ai_left: int = 0, waiting: int = 0, failed_sources: list[str] = (),
+) -> str:
+    """One message at the end of every run, so a missing message means a missed run."""
+    lines = [
+        "✅ <b>Alore run done</b>",
+        f"{collected} collected ({new} new) · {passed} passed the rules · "
+        f"{checked} AI-checked · {sent} alert{'' if sent == 1 else 's'} sent",
+    ]
+    if waiting:
+        lines.append(f"{waiting} alert{'' if waiting == 1 else 's'} waiting for the next run")
+    if ai_left:
+        lines.append(f"{ai_left} job{'' if ai_left == 1 else 's'} left for the next AI check (quota?)")
+    if failed_sources:
+        lines.append("Sources failed: " + ", ".join(_e(s, 40) for s in failed_sources))
+    return "\n".join(lines)
+
+
 def format_funding(items, limit: int = 3500) -> list[str]:
     """Digest of newly funded companies (funding.Funded), split into messages under `limit`."""
     blocks = []
