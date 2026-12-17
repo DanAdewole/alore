@@ -129,6 +129,13 @@ AI-code rescue gigs:
   chain of providers set by `AI_MODELS` in .env (`gemini:<model>`, `openrouter:<model>`);
   if one fails or runs out of quota, the next is tried. `scripts/eval_screen.py` scores
   models on 14 hand-labelled jobs.
+- Model order (2026-12-17): Gemini 3.8 Flash, then GLM 5.3, then Nemotron 3.5 Super.
+  Eval rerun: Gemini 14/14 (429s), GLM 5.3 14/14 (233s), Nemotron 13/14 (104s; said
+  "yes" for a job remote-or-Athens with no stated location, labelled "unclear"). No model
+  gave a wrong "no". All OpenRouter free models share one 50/day quota.
+- Scheduled runs (2026-12-17): GitHub started none of the first scheduled runs (16 Dec
+  17:00 UTC, 17 Dec 08:17 UTC) though nothing was misconfigured. The workflow was
+  disabled and re-enabled to re-register the schedule.
 - **AI providers checked (2026-12-05):** Gemini (owner's key) and OpenRouter free models
   (20 requests/min, 50/day) are usable. OpenCode Zen has free models, but its docs say they
   only work inside the OpenCode tool (other clients get HTTP 403), so they are not used.

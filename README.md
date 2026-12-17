@@ -56,7 +56,7 @@ Settings go in `.env` (never committed):
 
 ```bash
 GEMINI_API_KEY=...           # and/or OPENROUTER_API_KEY=...
-AI_MODELS=gemini:gemini-3.8-flash,openrouter:nvidia/nemotron-3.5-super-vl:free
+AI_MODELS=gemini:gemini-3.8-flash,openrouter:z-ai/glm-5.3:free,openrouter:nvidia/nemotron-3.5-super-vl:free
 TELEGRAM_BOT_TOKEN=...       # from @BotFather
 TELEGRAM_CHAT_ID=...         # from `uv run alore telegram-setup`
 ALERT_MIN_MATCH=6            # optional: lowest match score (0-10) that gets an alert
