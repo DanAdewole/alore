@@ -42,7 +42,7 @@ uv run pytest
 Runs automatically on **GitHub Actions** at 09:17 and 18:17 Lagos time
 (`.github/workflows/alore.yml`), so it works when the laptop is off. Every run ends with a
 one-line "Alore run done" message on Telegram (a failed run sends "Alore run failed"), so
-no message means GitHub skipped the run. Settings come from the
+no message means the run did not happen. Settings come from the
 repo's encrypted secrets (the `.env` values, plus `PROFILE_YAML_B64`). The database lives on
 the private release `alore-state`, not in git:
 
@@ -50,6 +50,22 @@ the private release `alore-state`, not in git:
 gh workflow run alore.yml           # run now
 scripts/state.sh pull               # copy GitHub's database here, then: uv run alore shortlist
 ```
+
+**The timer.** GitHub's own schedule started runs hours late, so [cron-job.org](https://cron-job.org)
+(free) starts them, and GitHub's schedule (09:47 and 18:47) is only a backup: it skips itself
+if a run already succeeded in the last 8 hours. To set the timer up:
+
+1. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new?name=alore-timer&description=Lets+cron-job.org+start+Alore+runs&expires_in=366&actions=write):
+   "Only select repositories" > `alore`, permission Actions: read and write, nothing else.
+2. On cron-job.org create a job, time zone Africa/Lagos, every day at 09:17 and 18:17, with:
+   - URL `https://api.github.com/repos/DanAdewole/alore/actions/workflows/alore.yml/dispatches`
+   - Method `POST`, body `{"ref":"main"}`
+   - Headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`,
+     `Content-Type: application/json`
+3. Use its test run. GitHub answers 204 (or 200) and a run appears under Actions.
+
+The token lives only on cron-job.org. It can start, stop and read the logs of runs in this
+repo; it cannot read the code, the profile or the secrets. Renew it once a year.
 
 The laptop schedule (`scripts/schedule_mac.sh`) is the alternative: use one or the other,
 never both, or every alert arrives twice.
