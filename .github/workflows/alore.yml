@@ -8,12 +8,13 @@
 name: alore
 
 on:
+  # The main trigger: cron-job.org calls this at 09:17 and 18:17 Lagos time (see README).
+  # Also the "Run workflow" button, for a run now.
+  workflow_dispatch:
+  # Backup only: GitHub has started these hours late. Skipped if the outside timer already ran.
   schedule:
-    # Off the hour (GitHub drops or delays more runs at :00). The morning run comes after
-    # Gemini's daily quota resets at 08:00 UTC. GitHub may still start scheduled runs late.
-    - cron: "17 8 * * *"   # 09:17 in Lagos (UTC+1)
-    - cron: "17 17 * * *"  # 18:17 in Lagos
-  workflow_dispatch:       # "Run workflow" button, for a run now
+    - cron: "47 8 * * *"   # 09:47 in Lagos (UTC+1), after Gemini's quota resets at 08:00 UTC
+    - cron: "47 17 * * *"  # 18:47 in Lagos
 
 permissions:
   contents: write  # only to update the database file on the alore-state release
@@ -27,7 +28,32 @@ env:
   TECTONIC_SHA256: 8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7
 
 jobs:
+  # For GitHub's own (late) runs: has the outside timer already done this slot?
+  check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      covered: ${{ steps.look.outputs.covered }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # 8 hours: longer than the delays seen, shorter than the 9 hours between the two slots.
+        run: |
+          since=$(date -u -d '8 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api -X GET "repos/$REPO/actions/workflows/alore.yml/runs" \
+                -f event=workflow_dispatch -f status=success -f "created=>=$since" -q .total_count)
+          echo "Successful runs from the outside timer (or by hand) since $since: $n"
+          if [ "$n" -gt 0 ]; then echo "covered=yes" >> "$GITHUB_OUTPUT"; fi
+
   collect:
+    needs: check
+    # Runs unless the check said "covered"; if the check itself breaks, run anyway.
+    if: ${{ !cancelled() && needs.check.outputs.covered != 'yes' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

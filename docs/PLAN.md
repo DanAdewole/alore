@@ -138,6 +138,12 @@ AI-code rescue gigs:
   disabled and re-enabled to re-register the schedule. Every run now ends with a one-line
   Telegram summary (collected, new, passed rules, AI-checked, alerts sent, anything
   waiting or failed), so a missed run shows up as a missing message.
+- Outside timer (2026-12-18): GitHub's schedule does fire, but hours late (the 17:17 UTC run
+  on 17 Dec started at 21:16 UTC; the 08:17 UTC run on 18 Dec had not started by 14:18 UTC).
+  cron-job.org now starts runs through the workflow_dispatch API, with a token limited to
+  Actions on this repo. GitHub's schedule stays as a backup and skips itself when a run
+  already succeeded in the last 8 hours. Known trade-off: cron-job.org says it does not check
+  TLS certificates, which is one more reason to keep the token this narrow.
 - **AI providers checked (2026-12-05):** Gemini (owner's key) and OpenRouter free models
   (20 requests/min, 50/day) are usable. OpenCode Zen has free models, but its docs say they
   only work inside the OpenCode tool (other clients get HTTP 403), so they are not used.
