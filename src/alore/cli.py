@@ -18,7 +18,7 @@ from alore.collectors import COLLECTORS, collect_all
 from alore.collectors.boards import WATCHLIST, load_watchlist
 from alore.config import ROOT, load_env
 from alore.http import make_client
-from alore.jobs import Job, role_fingerprint
+from alore.jobs import Job, same_posting
 from alore.llm import make_providers
 from alore.notify import (
     PAUSE_SECONDS,
@@ -223,15 +223,14 @@ def _send_alerts(store: Store) -> int:
         telegram.close()
         return 0
     # Same role posted twice (re-post, reworded title, one per country): alert it once.
-    seen = {role_fingerprint(j): j for j in store.alerted_jobs()}
+    seen = store.alerted_jobs()
     batch, duplicates = [], 0
     for job, category, verdict in waiting:
-        fp = role_fingerprint(job)
-        if fp in seen:
-            store.mark_duplicate(job, seen[fp])
+        if original := next((s for s in seen if same_posting(job, s)), None):
+            store.mark_duplicate(job, original)
             duplicates += 1
         elif len(batch) < _env_int("ALERT_MAX", 10):
-            seen[fp] = job
+            seen.append(job)
             batch.append((job, category, verdict))
     if duplicates:
         print(f"\nAlerts: {duplicates} skipped as repeats of a role already alerted")

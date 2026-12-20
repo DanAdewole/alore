@@ -121,6 +121,10 @@ AI-code rescue gigs:
   words in the title (location, emoji and work-type words ignored). Repeats are recorded in
   the `duplicates` table and never wait in the queue. On the 338 stored jobs it found 5
   repeat groups and no wrong merges (Rise Data Labs' different Python roles stay apart).
+  Corrected 2026-12-20: title and company alone hid a different micro1 "Backend Engineer"
+  job, so at least half of the text (three-word phrases) must now match too. Real repeats
+  share 68-100%, that micro1 pair 11%. Trade-off: a fully rewritten re-post (Odoo, 14%)
+  is alerted again, which is better than hiding a real job.
 - Step 3 done (2026-12-16). On the 53 stored jobs that passed the rules, the AI check
   dropped 1 (US citizenship and clearance required) and ranked the rest: 39 jobs and
   13 AI-training gigs. Gemini answered 23, then ran out and Nemotron (free, OpenRouter)

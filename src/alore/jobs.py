@@ -64,11 +64,29 @@ _NOT_ROLE_WORDS = {
 def role_fingerprint(job: Job) -> str:
     """Company + the role's words, ignoring order, emoji and location/arrangement words.
 
-    Two postings with the same fingerprint are the same role posted twice (a re-post, a
-    reworded title, or one listing per country), so only one is alerted.
+    The same fingerprint only suggests a repeat: generic titles ("Backend Engineer") are
+    reused for different jobs, so `same_posting` also compares the text.
     """
     role = job.title.split("|")[0].lower()
     role = re.sub(r"\b(full|part)[- ]time\b", lambda m: m.group(1) + "time", role)
     role = re.sub(r"\bon[- ]site\b", "onsite", role)
     words = {w for w in re.findall(r"[a-z0-9+#]+", role) if w not in _NOT_ROLE_WORDS}
     return company_name(job.company).lower() + "|" + " ".join(sorted(words))
+
+
+# Real repeats share 68-100% of their three-word phrases; two different micro1 jobs with the
+# same title share 11% (419 stored jobs, 2026-12-20).
+SAME_TEXT = 0.5
+
+
+def _phrases(text: str) -> set[tuple[str, ...]]:
+    words = re.findall(r"\w+", re.sub(r"<[^>]+>", " ", text).lower())
+    return {tuple(words[i : i + 3]) for i in range(max(1, len(words) - 2))}
+
+
+def same_posting(a: Job, b: Job) -> bool:
+    """True if b is the same job posted again: same company and role, mostly the same text."""
+    if role_fingerprint(a) != role_fingerprint(b):
+        return False
+    x, y = _phrases(a.description), _phrases(b.description)
+    return len(x & y) / min(len(x), len(y)) >= SAME_TEXT

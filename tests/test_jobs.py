@@ -47,3 +47,19 @@ def test_different_roles_keep_different_fingerprints():
     # Same title at two companies is two jobs.
     assert role_fingerprint(posting("Backend Engineer", "Acme")) != \
         role_fingerprint(posting("Backend Engineer", "Globex"))
+
+
+def test_same_title_with_different_text_is_a_different_job():
+    from alore.jobs import same_posting
+
+    def micro1(description: str) -> Job:
+        return posting("Backend Engineer", "micro1").model_copy(update={"description": description})
+
+    java = micro1("Design, develop and maintain robust backend services leveraging Python, Java and FastAPI.")
+    office = micro1("Evaluate AI-generated work using hands-on experience with Google Workspace and Office.")
+    reposted = micro1("<p>Design, develop and maintain robust backend services leveraging Python, Java and Django.</p>")
+
+    assert not same_posting(java, office)  # this real pair was wrongly merged on 2026-12-19
+    assert same_posting(java, reposted)  # a light rewording is still a repeat
+    assert not same_posting(java, java.model_copy(update={"company": "Acme"}))
+    assert not same_posting(java, java.model_copy(update={"description": ""}))  # no text to compare: alert it

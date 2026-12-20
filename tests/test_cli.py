@@ -47,14 +47,15 @@ def test_a_role_already_alerted_is_not_sent_again(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "_make_writer", lambda: None)
     monkeypatch.setattr(cli, "PAUSE_SECONDS", 0)
 
-    def posting(source_id, title):
+    def posting(source_id, title, description="Build web products with Python and React."):
         return Job(source="hn", source_id=source_id, url="u", title=title, company="Xperteez",
-                   description="d", posted_at=datetime(2026, 12, 1, tzinfo=UTC))
+                   description=description, posted_at=datetime(2026, 12, 1, tzinfo=UTC))
 
     store = Store(tmp_path / "t.db")
     first = posting("1", "Sr. Full-Stack Software Engineer | Remote - Contract")
     repost = posting("2", "🌍 Sr. Full-Stack Software Engineer, Remote- Contract")
     other = posting("3", "Rust Architect | Remote")
+    same_title = posting("4", first.title, "Maintain payment systems in Java for a bank in Lagos.")
     verdict = Verdict(nigeria_ok="yes", nigeria_reason="worldwide", pay="", red_flags=[], match=8, match_reason="fit")
 
     store.add_new([first])
@@ -62,13 +63,14 @@ def test_a_role_already_alerted_is_not_sent_again(monkeypatch, tmp_path):
     store.save_verdict(first, verdict, "m")
     assert cli._send_alerts(store) == 1
 
-    store.add_new([repost, other])
-    for j in (repost, other):
+    store.add_new([repost, other, same_title])
+    for j in (repost, other, same_title):
         store.save_rule_result(j, RuleResult(passed=True))
         store.save_verdict(j, verdict, "m")
-    assert cli._send_alerts(store) == 1  # only the Rust role; the repost is skipped
-    assert "Rust Architect" in fake.sent[-1]
-    assert store.is_duplicate(repost) and not store.is_duplicate(other)
+    assert cli._send_alerts(store) == 2  # the repost is skipped; a new job with an old title is not
+    assert any("Rust Architect" in text for text in fake.sent[1:])
+    assert store.is_duplicate(repost)
+    assert not store.is_duplicate(other) and not store.is_duplicate(same_title)
     assert store.to_alert(6) == []  # the repost does not wait for a later run
     store.close()
 
