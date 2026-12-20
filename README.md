@@ -55,7 +55,7 @@ scripts/state.sh pull               # copy GitHub's database here, then: uv run 
 (free) starts them, and GitHub's schedule (09:47 and 18:47) is only a backup: it skips itself
 if a run already succeeded in the last 8 hours. To set the timer up:
 
-1. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new?name=alore-timer&description=Lets+cron-job.org+start+Alore+runs&expires_in=366&actions=write):
+1. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new?name=alore-timer&description=Lets+cron-job.org+start+Alore+runs&expires_in=365&actions=write):
    "Only select repositories" > `alore`, permission Actions: read and write, nothing else.
 2. On cron-job.org create a job, time zone Africa/Lagos, every day at 09:17 and 18:17, with:
    - URL `https://api.github.com/repos/DanAdewole/alore/actions/workflows/alore.yml/dispatches`
